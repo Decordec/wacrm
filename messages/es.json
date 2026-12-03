@@ -325,6 +325,51 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "sections": {
+        "attention": {
+          "title": "Requiere atención ahora",
+          "description": "Clientes esperando respuesta, chats sin responsable y mensajes fallidos."
+        },
+        "pipelines": {
+          "title": "Tus embudos",
+          "description": "Una tarjeta por negocio: nuevos leads, chats de WhatsApp y estado de los tratos abiertos."
+        },
+        "period": {
+          "title": "Resumen del periodo",
+          "description": "Totales de las fechas elegidas, comparados con el periodo anterior."
+        },
+        "conversations": {
+          "title": "Conversaciones",
+          "description": "Cuándo te escriben los clientes y quién sigue esperando."
+        },
+        "team": {
+          "title": "Equipo y campañas",
+          "description": "Quién responde y cómo funcionaron las difusiones y automatizaciones."
+        },
+        "activity": {
+          "title": "Actividad reciente",
+          "description": "Los últimos cambios en el CRM."
+        }
+      },
+      "pipelines": {
+        "noPipelines": "Aún no hay embudos.",
+        "createPipeline": "Crear uno",
+        "whatsappLinked": "WhatsApp: {name}",
+        "whatsappMissing": "Ningún número de WhatsApp vinculado",
+        "open": "Abrir",
+        "openPipeline": "Abrir el embudo {name}",
+        "newLeads": "Nuevos leads",
+        "whatsappChats": "Chats de WhatsApp",
+        "inPeriod": "en este periodo",
+        "openValue": "Valor abierto",
+        "openDeals": "{count, plural, =1 {1 trato abierto} other {# tratos abiertos}}",
+        "byStage": "Tratos abiertos por etapa",
+        "noOpenDeals": "No hay tratos abiertos en este embudo",
+        "won": "Ganados",
+        "lost": "Perdidos",
+        "winRate": "Tasa de éxito",
+        "idle": "{count, plural, =1 {1 trato abierto lleva} other {# tratos abiertos llevan}} 7+ días sin actividad"
       }
     }
   },
