@@ -325,6 +325,51 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      },
+      "sections": {
+        "attention": {
+          "title": "지금 확인 필요",
+          "description": "답장을 기다리는 고객, 담당자 없는 대화, 실패한 메시지입니다."
+        },
+        "pipelines": {
+          "title": "파이프라인",
+          "description": "비즈니스별 카드: 신규 리드, WhatsApp 대화, 진행 중인 거래 현황."
+        },
+        "period": {
+          "title": "기간 요약",
+          "description": "선택한 기간의 합계와 이전 기간 대비 변화입니다."
+        },
+        "conversations": {
+          "title": "대화",
+          "description": "고객이 메시지를 보내는 시간과 아직 기다리는 고객."
+        },
+        "team": {
+          "title": "팀 및 캠페인",
+          "description": "누가 답장하는지, 브로드캐스트와 자동화 성과."
+        },
+        "activity": {
+          "title": "최근 활동",
+          "description": "CRM의 최근 변경 사항입니다."
+        }
+      },
+      "pipelines": {
+        "noPipelines": "아직 파이프라인이 없습니다.",
+        "createPipeline": "만들기",
+        "whatsappLinked": "WhatsApp: {name}",
+        "whatsappMissing": "연결된 WhatsApp 번호 없음",
+        "open": "열기",
+        "openPipeline": "{name} 파이프라인 열기",
+        "newLeads": "신규 리드",
+        "whatsappChats": "WhatsApp 대화",
+        "inPeriod": "이 기간",
+        "openValue": "진행 중 금액",
+        "openDeals": "{count, plural, other {진행 중 거래 #건}}",
+        "byStage": "단계별 진행 중 거래",
+        "noOpenDeals": "이 파이프라인에 진행 중인 거래가 없습니다",
+        "won": "성사",
+        "lost": "실패",
+        "winRate": "성사율",
+        "idle": "{count, plural, other {진행 중 거래 #건이}} 7일 이상 활동이 없습니다"
       }
     }
   },

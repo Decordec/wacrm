@@ -325,6 +325,51 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "sections": {
+        "attention": {
+          "title": "Needs attention now",
+          "description": "Customers waiting for a reply, chats nobody owns, and messages that failed."
+        },
+        "pipelines": {
+          "title": "Your pipelines",
+          "description": "One card per business: new leads, WhatsApp chats, and where open deals stand."
+        },
+        "period": {
+          "title": "How the period went",
+          "description": "Totals for the selected dates, compared with the period before."
+        },
+        "conversations": {
+          "title": "Conversations",
+          "description": "When customers message you, and who is still waiting."
+        },
+        "team": {
+          "title": "Team and campaigns",
+          "description": "Who is replying, and how broadcasts and automations performed."
+        },
+        "activity": {
+          "title": "Recent activity",
+          "description": "The latest changes across the CRM."
+        }
+      },
+      "pipelines": {
+        "noPipelines": "No pipelines yet.",
+        "createPipeline": "Create one",
+        "whatsappLinked": "WhatsApp: {name}",
+        "whatsappMissing": "No WhatsApp number linked",
+        "open": "Open",
+        "openPipeline": "Open the {name} pipeline",
+        "newLeads": "New leads",
+        "whatsappChats": "WhatsApp chats",
+        "inPeriod": "in this period",
+        "openValue": "Open value",
+        "openDeals": "{count, plural, =1 {1 open deal} other {# open deals}}",
+        "byStage": "Open deals by stage",
+        "noOpenDeals": "No open deals in this pipeline",
+        "won": "Won",
+        "lost": "Lost",
+        "winRate": "Win rate",
+        "idle": "{count, plural, =1 {1 open deal has} other {# open deals have}} had no activity for 7+ days"
       }
     }
   },

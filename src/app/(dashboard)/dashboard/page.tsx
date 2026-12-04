@@ -26,8 +26,9 @@ import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
-import { PipelineCard } from '@/components/dashboard/pipeline-card'
+import { PipelinesOverview } from '@/components/dashboard/pipelines-overview'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
+import { DashboardSection } from '@/components/dashboard/section'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { TeamCard } from '@/components/dashboard/team-card'
 
@@ -44,6 +45,7 @@ export default function DashboardPage() {
 
 function DashboardPageInner() {
   const t = useTranslations('Dashboard.overview')
+  const ts = useTranslations('Dashboard.overview.sections')
   const router = useRouter()
   const searchParams = useSearchParams()
   const range = parseOverviewRange(searchParams.get('range'))
@@ -142,7 +144,7 @@ function DashboardPageInner() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <OverviewHeader
         data={data}
         now={now}
@@ -151,29 +153,37 @@ function DashboardPageInner() {
         onRangeChange={handleRangeChange}
       />
 
-      {data && needsSetup(data.setup) ? (
-        <SetupChecklist setup={data.setup} />
-      ) : (
-        <>
-          <AttentionRow data={data} now={now} onlineCount={onlineCount} />
-          <KpiRow data={data} currency={defaultCurrency} />
+      {data && needsSetup(data.setup) ? <SetupChecklist setup={data.setup} compact /> : null}
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <MessageVolumeCard data={data} />
-            <ReplyQueueCard data={data} now={now} />
-          </div>
+      <DashboardSection title={ts('attention.title')} description={ts('attention.description')}>
+        <AttentionRow data={data} now={now} onlineCount={onlineCount} />
+      </DashboardSection>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            <PipelineCard data={data} currency={defaultCurrency} />
-            <TeamCard data={data} now={now} />
-            <div className="lg:col-span-2 2xl:col-span-1">
-              <CampaignsCard data={data} />
-            </div>
-          </div>
+      <DashboardSection title={ts('pipelines.title')} description={ts('pipelines.description')}>
+        <PipelinesOverview data={data} currency={defaultCurrency} />
+      </DashboardSection>
 
-          <ActivityFeed items={activity} loading={activityLoading} />
-        </>
-      )}
+      <DashboardSection title={ts('period.title')} description={ts('period.description')}>
+        <KpiRow data={data} currency={defaultCurrency} />
+      </DashboardSection>
+
+      <DashboardSection title={ts('conversations.title')} description={ts('conversations.description')}>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <MessageVolumeCard data={data} />
+          <ReplyQueueCard data={data} now={now} />
+        </div>
+      </DashboardSection>
+
+      <DashboardSection title={ts('team.title')} description={ts('team.description')}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <TeamCard data={data} now={now} />
+          <CampaignsCard data={data} />
+        </div>
+      </DashboardSection>
+
+      <DashboardSection title={ts('activity.title')} description={ts('activity.description')}>
+        <ActivityFeed items={activity} loading={activityLoading} />
+      </DashboardSection>
     </div>
   )
 }
