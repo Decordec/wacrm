@@ -9,14 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { setupSteps, type OverviewSetup } from '@/lib/dashboard/overview'
 import { cn } from '@/lib/utils'
 
-export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
+export function SetupChecklist({ setup, compact = false }: { setup: OverviewSetup; compact?: boolean }) {
   const t = useTranslations('Dashboard.overview.setup')
   const steps = setupSteps(setup)
   const done = steps.filter((s) => s.done).length
   const nextId = steps.find((s) => !s.done)?.id
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <div className={cn('grid gap-4', !compact && 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]')}>
       <Card>
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
@@ -64,6 +64,7 @@ export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
           </ol>
         </CardContent>
       </Card>
+      {compact ? null : (
       <Card className="justify-center">
         <CardContent className="py-8 text-center">
           <p className="text-sm font-semibold text-foreground">{t('previewTitle')}</p>
@@ -73,6 +74,7 @@ export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
           </Link>
         </CardContent>
       </Card>
+      )}
     </div>
   )
 }
