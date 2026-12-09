@@ -12,7 +12,27 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
+export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'segment' | 'retarget';
+
+/** Saved audience filter (migration 064, contact_segments.filter). */
+export interface SegmentFilter {
+  /** Contacts with ANY of these tags. Empty/absent = no tag condition. */
+  tagIds?: string[];
+  /** Contacts with any of these tags are left out. */
+  excludeTagIds?: string[];
+  customField?: CustomFieldFilter | null;
+  /** Only contacts with chat activity in the last N days. */
+  activeWithinDays?: number | null;
+}
+
+/** Statuses of a past broadcast's recipients that can be retargeted. */
+export type RetargetStatus = 'failed' | 'sent' | 'delivered' | 'read' | 'replied';
+
+export interface RetargetConfig {
+  broadcastId: string;
+  /** Recipient statuses to resend to (status is the furthest step reached). */
+  statuses: RetargetStatus[];
+}
 
 export interface CsvAudienceRow {
   phone: string;
@@ -37,6 +57,101 @@ export interface AudienceConfig {
    * 063). Applies to every audience type, CSV included.
    */
   suppressConfigId?: string | null;
+  /** type 'segment': the saved filter (copied in when the segment is picked). */
+  segment?: SegmentFilter | null;
+  /** Saved segment id, for the record on the broadcast row. */
+  segmentId?: string | null;
+  /** type 'retarget': recipients of a past broadcast, by status. */
+  retarget?: RetargetConfig | null;
+}
+
+/** Contacts with chat activity (any direction) in the last `days` days. */
+export function fetchRecentlyActiveContactIds(
+  db: SupabaseClient,
+  days: number,
+  whatsappConfigId?: string | null,
+  now: Date = new Date(),
+): Promise<Set<string>> {
+  return withContext('recent activity', async () => {
+    const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+    const rows = await fetchAllPages<{ contact_id: string }>((from, to) => {
+      let q = db.from('conversations').select('contact_id').gte('last_message_at', since);
+      if (whatsappConfigId) q = q.eq('whatsapp_config_id', whatsappConfigId);
+      return q.order('id').range(from, to);
+    });
+    return new Set(rows.map((r) => r.contact_id).filter(Boolean));
+  });
+}
+
+/** Recipients of a past broadcast whose status is one of `statuses`. */
+export function fetchRetargetContactIds(
+  db: SupabaseClient,
+  retarget: RetargetConfig,
+): Promise<Set<string>> {
+  return withContext('retarget recipients', async () => {
+    if (retarget.statuses.length === 0) return new Set<string>();
+    const rows = await fetchAllPages<{ contact_id: string | null }>((from, to) =>
+      db
+        .from('broadcast_recipients')
+        .select('contact_id')
+        .eq('broadcast_id', retarget.broadcastId)
+        .in('status', retarget.statuses)
+        .order('id')
+        .range(from, to),
+    );
+    return new Set(rows.map((r) => r.contact_id).filter((id): id is string => Boolean(id)));
+  });
+}
+
+/**
+ * Contact ids a saved segment matches, narrowed to the brand when one
+ * is given. Conditions combine with AND; tags inside the tag list OR.
+ */
+export async function fetchSegmentContactIds(
+  db: SupabaseClient,
+  filter: SegmentFilter,
+  brand: Set<string> | null,
+  brandConfigId?: string | null,
+): Promise<Set<string>> {
+  let ids: Set<string> | null = brand ? new Set(brand) : null;
+  if (filter.tagIds && filter.tagIds.length > 0) {
+    ids = intersect(await fetchTaggedContactIds(db, filter.tagIds), ids);
+  }
+  if (filter.customField?.fieldId) {
+    ids = intersect(await fetchCustomFieldContactIds(db, filter.customField), ids);
+  }
+  if (filter.activeWithinDays && filter.activeWithinDays > 0) {
+    ids = intersect(
+      await fetchRecentlyActiveContactIds(db, filter.activeWithinDays, brandConfigId),
+      ids,
+    );
+  }
+  if (!ids) {
+    ids = new Set((await fetchAllContacts(db)).map((c) => c.id));
+  }
+  if (filter.excludeTagIds && filter.excludeTagIds.length > 0) {
+    const out = await fetchTaggedContactIds(db, filter.excludeTagIds);
+    for (const id of out) ids.delete(id);
+  }
+  return ids;
+}
+
+/** Ids for the audience types resolved as an explicit id set. */
+async function fetchListAudienceIds(
+  db: SupabaseClient,
+  audience: AudienceConfig,
+  brand: Set<string> | null,
+): Promise<Set<string> | undefined> {
+  if (audience.type === 'segment') {
+    if (!audience.segment) return new Set();
+    return fetchSegmentContactIds(db, audience.segment, brand, audience.brandConfigId);
+  }
+  if (audience.type === 'retarget') {
+    // An explicit list of past recipients: not narrowed by brand.
+    if (!audience.retarget) return new Set();
+    return fetchRetargetContactIds(db, audience.retarget);
+  }
+  return undefined;
 }
 
 export function fetchBrandContactIds(
@@ -199,6 +314,12 @@ export async function resolveAudienceContacts(
     ? await fetchBrandContactIds(db, audience.brandConfigId)
     : null;
 
+  const listIds = await fetchListAudienceIds(db, audience, brand);
+  if (listIds) {
+    const wantedList = [...listIds].filter((id) => !excluded.has(id));
+    return wantedList.length ? fetchContactsByIds(db, wantedList) : [];
+  }
+
   if (audience.type === 'all') {
     if (!brand) return (await fetchAllContacts(db)).filter(keep);
     const wantedBrand = [...brand].filter((id) => !excluded.has(id));
@@ -226,6 +347,14 @@ export async function countAudience(
   const brand = audience.brandConfigId
     ? await fetchBrandContactIds(db, audience.brandConfigId)
     : null;
+
+  const listIds = await fetchListAudienceIds(db, audience, brand);
+  if (listIds) {
+    const excluded = await fetchExcludedIds(db, audience);
+    let size = 0;
+    for (const id of listIds) if (!excluded.has(id)) size++;
+    return size;
+  }
 
   if (audience.type === 'all' && brand) {
     const excluded = await fetchExcludedIds(db, audience);

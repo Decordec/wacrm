@@ -645,7 +645,8 @@
         "manual": "직접 추가",
         "api": "API로 추가",
         "broadcast_csv": "브로드캐스트 CSV"
-      }
+      },
+      "segmentsBtn": "세그먼트"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -1040,7 +1041,8 @@
       "toastDraftSaved": "초안이 저장되었습니다",
       "broadcastFailed": "브로드캐스트 실패",
       "toastSendTakenOver": "다른 전송 작업이 이 브로드캐스트를 넘겨받아 이 탭에서는 전송을 중단했습니다. 브로드캐스트를 열어 진행 상황을 확인하세요.",
-      "toastSendInterrupted": "서버 연결이 끊겨 전송이 중단되었습니다. 브로드캐스트를 열고 이어서 발송을 눌러 남은 수신자에게 보내세요. 버튼은 5분 이내에 표시됩니다."
+      "toastSendInterrupted": "서버 연결이 끊겨 전송이 중단되었습니다. 브로드캐스트를 열고 이어서 발송을 눌러 남은 수신자에게 보내세요. 버튼은 5분 이내에 표시됩니다.",
+      "retargetDefaultName": "후속: {name}"
     },
     "wizard": {
       "next": "다음",
@@ -3126,5 +3128,78 @@
     "newItemsShared": "모든 브랜드를 보는 중입니다. 새 항목은 모든 브랜드가 함께 사용합니다. 한 브랜드에만 추가하려면 상단에서 브랜드를 고르세요.",
     "brandField": "브랜드",
     "allBrandsShared": "모든 브랜드"
+  },
+  "Segments": {
+    "title": "저장된 세그먼트",
+    "newTitle": "새 세그먼트",
+    "editTitle": "세그먼트 편집",
+    "new": "새 세그먼트",
+    "edit": "편집",
+    "delete": "삭제",
+    "save": "세그먼트 저장",
+    "cancel": "취소",
+    "name": "이름",
+    "namePlaceholder": "예: 재구매 고객, 최근 90일",
+    "forBrand": "이 세그먼트는 {brand}에 속합니다.",
+    "forAllBrands": "이 세그먼트는 모든 브랜드가 함께 사용합니다.",
+    "withTags": "다음 태그 중 하나가 있음",
+    "withoutTags": "다음 태그가 있는 연락처 제외",
+    "noTags": "이 브랜드에는 아직 태그가 없습니다.",
+    "fieldCondition": "사용자 지정 필드 조건",
+    "noField": "필드 조건 없음",
+    "operator": "조건",
+    "value": "값",
+    "activeWithin": "최근 대화 기간",
+    "days": "일 (비우면 기간 제한 없음)",
+    "counting": "연락처 수를 세는 중…",
+    "matches": "현재 {count}명이 해당됩니다",
+    "contactsCount": "{count}명",
+    "empty": "저장된 세그먼트가 없습니다. 필터를 한 번 저장해 두고 모든 브로드캐스트에 다시 사용하세요.",
+    "nameRequired": "세그먼트 이름을 입력하세요",
+    "filterRequired": "조건을 하나 이상 추가하세요",
+    "saved": "세그먼트를 저장했습니다",
+    "saveFailed": "세그먼트를 저장하지 못했습니다",
+    "deleteConfirm": "\"{name}\" 세그먼트를 삭제할까요? 연락처는 영향을 받지 않습니다.",
+    "deleteFailed": "세그먼트를 삭제하지 못했습니다",
+    "migrationNeeded": "세그먼트를 켜려면 Supabase에서 데이터베이스 마이그레이션 064를 실행하세요.",
+    "descTags": "태그: {tags}",
+    "descExclude": "제외: {tags}",
+    "descActive": "최근 {days}일 내 대화",
+    "op": {
+      "is": "같음",
+      "is_not": "같지 않음",
+      "contains": "포함"
+    },
+    "methodSegment": "저장된 세그먼트",
+    "methodSegmentDesc": "연락처 페이지에서 저장한 세그먼트로 보내기",
+    "pickSegment": "세그먼트 선택",
+    "noSegments": "이 번호에는 아직 세그먼트가 없습니다. 연락처 → 세그먼트에서 만드세요.",
+    "methodRetarget": "리타깃",
+    "methodRetargetDesc": "\"{name}\" 수신자를 도달 단계별로",
+    "retargetWho": "\"{name}\" 수신자 중 다음에 해당하는 사람에게 보내기:",
+    "retargetHint": "각 수신자는 도달한 가장 마지막 단계로 한 번만 계산됩니다. 수신 거부 및 차단된 연락처는 계속 제외됩니다.",
+    "retargetButton": "리타깃",
+    "retargetStatus": {
+      "failed": "받지 못함",
+      "sent": "발송됐지만 전달 안 됨",
+      "delivered": "받았지만 읽지 않음",
+      "read": "읽었지만 답장 안 함",
+      "replied": "답장함"
+    }
+  },
+  "CampaignReport": {
+    "title": "캠페인 결과",
+    "range": "기간",
+    "allTime": "전체",
+    "lastDays": "{days}일",
+    "export": "CSV 내보내기",
+    "tiles": {
+      "campaigns": "캠페인",
+      "sent": "발송",
+      "delivered": "전달",
+      "read": "읽음",
+      "replied": "답장",
+      "failed": "실패"
+    }
   }
 }

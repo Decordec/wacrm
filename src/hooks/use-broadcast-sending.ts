@@ -361,6 +361,9 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             customField: payload.audience.customField,
             excludeTagIds: payload.audience.excludeTagIds,
             brandConfigId: payload.audience.brandConfigId ?? null,
+            // Saved segment / retarget source, for the record (064).
+            ...(payload.audience.segmentId ? { segmentId: payload.audience.segmentId } : {}),
+            ...(payload.audience.retarget ? { retarget: payload.audience.retarget } : {}),
           },
           status: 'sending',
           total_recipients: contacts.length,
