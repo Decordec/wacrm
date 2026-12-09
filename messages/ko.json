@@ -378,7 +378,7 @@
       "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요."
     },
     "conversationList": {
-      "searchPlaceholder": "대화 검색...",
+      "searchPlaceholder": "이름, 전화번호 또는 메시지 검색…",
       "filterAll": "전체",
       "filterUnread": "읽지 않음",
       "filterWaiting": "답장 대기",
@@ -818,6 +818,39 @@
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+    },
+    "timeline": {
+      "empty": "아직 활동이 없습니다.",
+      "created": "연락처로 추가됨",
+      "conversation": "대화 시작",
+      "conversationBrand": "{brand}에서 대화 시작",
+      "broadcast": "브로드캐스트: {name}",
+      "deal": "거래: {title}",
+      "note": "메모 추가",
+      "optOut": "수신 거부",
+      "optOutBrand": "{brand} 수신 거부",
+      "optOutKeyword": "{keyword} 전송",
+      "optOutManual": "팀원이 설정",
+      "recipientStatus": {
+        "pending": "대기 중",
+        "sent": "보냄",
+        "delivered": "전달됨",
+        "read": "읽음",
+        "replied": "답장함",
+        "failed": "실패"
+      },
+      "conversationStatus": {
+        "open": "열림",
+        "pending": "보류",
+        "closed": "닫힘"
+      },
+      "sources": {
+        "whatsapp": "WhatsApp으로 메시지",
+        "import": "가져옴",
+        "manual": "직접 추가",
+        "api": "API로 추가",
+        "broadcast_csv": "브로드캐스트 CSV"
+      }
     }
   },
   "Pipelines": {
@@ -2136,6 +2169,55 @@
         "welcome": "환영 메시지",
         "away": "부재 메시지(영업시간 외)",
         "autoMessagesHint": "{brand}로 이미 지정된 자동화를 열기 때문에 이 번호의 채팅에만 답합니다."
+      },
+      "profile": {
+        "title": "WhatsApp 프로필",
+        "loading": "프로필 불러오는 중…",
+        "loadFailed": "Meta에서 이 번호의 프로필을 불러올 수 없습니다. 번호가 연결되어 있는지 확인하세요.",
+        "changePhoto": "사진 변경",
+        "photoHint": "JPG 또는 PNG, 정사각형, 최대 5MB.",
+        "about": "소개",
+        "description": "설명",
+        "address": "주소",
+        "email": "이메일",
+        "website": "웹사이트",
+        "website2": "두 번째 웹사이트",
+        "category": "업종",
+        "save": "프로필 저장",
+        "saved": "프로필을 저장했습니다. 몇 분 안에 고객에게 표시됩니다.",
+        "photoSaved": "프로필 사진을 바꿨습니다.",
+        "errors": {
+          "aboutRequired": "소개를 입력하세요.",
+          "tooLong": "너무 긴 항목이 있습니다.",
+          "emailInvalid": "올바른 이메일을 입력하세요.",
+          "websiteInvalid": "웹사이트는 http:// 또는 https://로 시작해야 합니다(최대 2개).",
+          "verticalInvalid": "업종을 선택하세요.",
+          "photo_required": "사진을 선택하세요.",
+          "photo_type": "JPG 또는 PNG 사진을 사용하세요.",
+          "photo_size": "사진은 5MB 이하여야 합니다.",
+          "app_id_missing": "사진을 올리려면 서버에 META_APP_ID가 필요합니다.",
+          "not_found": "번호를 찾을 수 없습니다.",
+          "meta_failed": "Meta가 변경을 받아들이지 않았습니다. 다시 시도하세요."
+        },
+        "verticals": {
+          "OTHER": "기타",
+          "RETAIL": "쇼핑 및 소매",
+          "APPAREL": "의류",
+          "BEAUTY": "뷰티, 스파, 살롱",
+          "AUTO": "자동차",
+          "EDU": "교육",
+          "ENTERTAIN": "엔터테인먼트",
+          "EVENT_PLAN": "이벤트 기획",
+          "FINANCE": "금융 및 은행",
+          "GROCERY": "식품 및 식료품",
+          "GOVT": "공공 서비스",
+          "HOTEL": "호텔 및 숙박",
+          "HEALTH": "의료 및 건강",
+          "NONPROFIT": "비영리",
+          "PROF_SERVICES": "전문 서비스",
+          "RESTAURANT": "레스토랑",
+          "TRAVEL": "여행 및 교통"
+        }
       }
     },
     "sections": {

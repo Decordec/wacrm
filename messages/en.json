@@ -378,7 +378,7 @@
       "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account."
     },
     "conversationList": {
-      "searchPlaceholder": "Search conversations...",
+      "searchPlaceholder": "Search names, phones or messages…",
       "filterAll": "All",
       "filterUnread": "Unread",
       "filterWaiting": "Waiting for reply",
@@ -818,6 +818,39 @@
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
       "toastDeleted": "Deleted \"{name}\"."
+    },
+    "timeline": {
+      "empty": "No activity yet.",
+      "created": "Added as a contact",
+      "conversation": "Conversation started",
+      "conversationBrand": "Conversation started on {brand}",
+      "broadcast": "Broadcast: {name}",
+      "deal": "Deal: {title}",
+      "note": "Note added",
+      "optOut": "Opted out",
+      "optOutBrand": "Opted out of {brand}",
+      "optOutKeyword": "Sent {keyword}",
+      "optOutManual": "Set by a team member",
+      "recipientStatus": {
+        "pending": "Queued",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "replied": "Replied",
+        "failed": "Failed"
+      },
+      "conversationStatus": {
+        "open": "Open",
+        "pending": "Pending",
+        "closed": "Closed"
+      },
+      "sources": {
+        "whatsapp": "Messaged on WhatsApp",
+        "import": "Imported",
+        "manual": "Added by hand",
+        "api": "Added through the API",
+        "broadcast_csv": "From a broadcast CSV"
+      }
     }
   },
   "Pipelines": {
@@ -2136,6 +2169,55 @@
         "welcome": "Welcome message",
         "away": "Away message (outside working hours)",
         "autoMessagesHint": "These open an automation already set to {brand}, so it only answers this number's chats."
+      },
+      "profile": {
+        "title": "WhatsApp profile",
+        "loading": "Loading profile…",
+        "loadFailed": "Could not load this number's profile from Meta. Check that the number is connected.",
+        "changePhoto": "Change photo",
+        "photoHint": "JPG or PNG, square, up to 5 MB.",
+        "about": "About",
+        "description": "Description",
+        "address": "Address",
+        "email": "Email",
+        "website": "Website",
+        "website2": "Second website",
+        "category": "Business category",
+        "save": "Save profile",
+        "saved": "Profile saved. Customers see it within a few minutes.",
+        "photoSaved": "Profile photo updated.",
+        "errors": {
+          "aboutRequired": "Add an About line.",
+          "tooLong": "One of the fields is too long.",
+          "emailInvalid": "Enter a valid email address.",
+          "websiteInvalid": "Websites must start with http:// or https:// (two at most).",
+          "verticalInvalid": "Pick a business category.",
+          "photo_required": "Choose a photo.",
+          "photo_type": "Use a JPG or PNG photo.",
+          "photo_size": "The photo must be 5 MB or smaller.",
+          "app_id_missing": "Photo upload needs META_APP_ID set on the server.",
+          "not_found": "Number not found.",
+          "meta_failed": "Meta did not accept the change. Try again."
+        },
+        "verticals": {
+          "OTHER": "Other",
+          "RETAIL": "Shopping and retail",
+          "APPAREL": "Clothing and apparel",
+          "BEAUTY": "Beauty, spa and salon",
+          "AUTO": "Automotive",
+          "EDU": "Education",
+          "ENTERTAIN": "Entertainment",
+          "EVENT_PLAN": "Event planning",
+          "FINANCE": "Finance and banking",
+          "GROCERY": "Food and grocery",
+          "GOVT": "Public service",
+          "HOTEL": "Hotel and lodging",
+          "HEALTH": "Medical and health",
+          "NONPROFIT": "Non-profit",
+          "PROF_SERVICES": "Professional services",
+          "RESTAURANT": "Restaurant",
+          "TRAVEL": "Travel and transportation"
+        }
       }
     },
     "sections": {

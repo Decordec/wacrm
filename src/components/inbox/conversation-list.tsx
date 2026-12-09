@@ -10,6 +10,7 @@ import {
 } from "@/lib/inbox/conversations";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
+import { MESSAGE_SEARCH_MIN, searchMessageConversations } from "@/lib/inbox/message-search";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
 import { Search, ChevronDown, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
@@ -69,6 +70,9 @@ export function ConversationList({
   ], [t]);
 
   const [search, setSearch] = useState("");
+  // conversation id -> snippet of a matching message (search over all
+  // message text, not just the last one). Debounced; 3+ characters.
+  const [messageHits, setMessageHits] = useState<Map<string, string>>(() => new Map());
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
   const [now, setNow] = useState(() => Date.now());
 
@@ -232,12 +236,17 @@ export function ConversationList({
         const name = c.contact?.name?.toLowerCase() ?? "";
         const phone = c.contact?.phone?.toLowerCase() ?? "";
         const lastMsg = c.last_message_text?.toLowerCase() ?? "";
-        return name.includes(q) || phone.includes(q) || lastMsg.includes(q);
+        return (
+          name.includes(q) ||
+          phone.includes(q) ||
+          lastMsg.includes(q) ||
+          messageHits.has(c.id)
+        );
       });
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, numberFilter]);
+  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, numberFilter, messageHits]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -251,6 +260,24 @@ export function ConversationList({
   }, []);
 
   const hasContactFilters = selectedTagIds.length > 0 || selectedCompany !== null;
+
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < MESSAGE_SEARCH_MIN) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMessageHits((prev) => (prev.size ? new Map() : prev));
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const hits = await searchMessageConversations(createClient(), q);
+      if (!cancelled) setMessageHits(hits);
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search]);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -501,6 +528,7 @@ export function ConversationList({
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
                 t={t}
+                matchSnippet={search.trim() ? messageHits.get(conv.id) ?? null : null}
                 numberLabel={
                   showNumbers && conv.whatsapp_config_id
                     ? numberLabels.get(conv.whatsapp_config_id) ?? null
@@ -522,6 +550,8 @@ interface ConversationItemProps {
   t: ReturnType<typeof useTranslations>;
   /** Which number the thread runs on — only set when the account has several. */
   numberLabel?: string | null;
+  /** A matching message, shown instead of the last message while searching. */
+  matchSnippet?: string | null;
 }
 
 function ConversationItem({
@@ -530,6 +560,7 @@ function ConversationItem({
   onSelect,
   t,
   numberLabel,
+  matchSnippet,
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
   const contact = conversation.contact;
@@ -585,7 +616,11 @@ function ConversationItem({
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <p className="truncate text-xs text-muted-foreground">
-            {conversation.last_message_text || t("noMessagesYet")}
+            {matchSnippet ? (
+              <span className="text-foreground/80">{matchSnippet}</span>
+            ) : (
+              conversation.last_message_text || t("noMessagesYet")
+            )}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
             {conversation.unread_count > 0 && (

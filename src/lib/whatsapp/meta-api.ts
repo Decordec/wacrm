@@ -1260,3 +1260,53 @@ export async function downloadMedia(
   const buffer = Buffer.from(await response.arrayBuffer())
   return { buffer, contentType }
 }
+
+// ============================================================
+// WhatsApp Business Profile (about, description, photo, …)
+// ============================================================
+
+export interface MetaBusinessProfile {
+  about?: string
+  address?: string
+  description?: string
+  email?: string
+  profile_picture_url?: string
+  websites?: string[]
+  vertical?: string
+}
+
+const PROFILE_FIELDS = 'about,address,description,email,profile_picture_url,websites,vertical'
+
+export async function getBusinessProfile(args: {
+  phoneNumberId: string
+  accessToken: string
+}): Promise<MetaBusinessProfile> {
+  const res = await fetch(
+    `${META_API_BASE}/${args.phoneNumberId}/whatsapp_business_profile?fields=${PROFILE_FIELDS}`,
+    { headers: { Authorization: `Bearer ${args.accessToken}` } },
+  )
+  if (!res.ok) await throwMetaError(res, `Meta API error: ${res.status}`)
+  const data = (await res.json()) as { data?: MetaBusinessProfile[] }
+  return data.data?.[0] ?? {}
+}
+
+export async function updateBusinessProfile(args: {
+  phoneNumberId: string
+  accessToken: string
+  profile: Omit<MetaBusinessProfile, 'profile_picture_url'> & {
+    profile_picture_handle?: string
+  }
+}): Promise<void> {
+  const res = await fetch(
+    `${META_API_BASE}/${args.phoneNumberId}/whatsapp_business_profile`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${args.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ messaging_product: 'whatsapp', ...args.profile }),
+    },
+  )
+  if (!res.ok) await throwMetaError(res, `Meta API error: ${res.status}`)
+}
