@@ -325,6 +325,51 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "sections": {
+        "attention": {
+          "title": "Precisa de atenção agora",
+          "description": "Clientes aguardando resposta, conversas sem responsável e mensagens com falha."
+        },
+        "pipelines": {
+          "title": "Seus funis",
+          "description": "Um cartão por negócio: novos leads, conversas no WhatsApp e situação dos negócios abertos."
+        },
+        "period": {
+          "title": "Resumo do período",
+          "description": "Totais das datas escolhidas, comparados com o período anterior."
+        },
+        "conversations": {
+          "title": "Conversas",
+          "description": "Quando os clientes escrevem e quem ainda está aguardando."
+        },
+        "team": {
+          "title": "Equipe e campanhas",
+          "description": "Quem está respondendo e como foram as transmissões e automações."
+        },
+        "activity": {
+          "title": "Atividade recente",
+          "description": "As últimas alterações no CRM."
+        }
+      },
+      "pipelines": {
+        "noPipelines": "Ainda não há funis.",
+        "createPipeline": "Criar um",
+        "whatsappLinked": "WhatsApp: {name}",
+        "whatsappMissing": "Nenhum número de WhatsApp vinculado",
+        "open": "Abrir",
+        "openPipeline": "Abrir o funil {name}",
+        "newLeads": "Novos leads",
+        "whatsappChats": "Conversas no WhatsApp",
+        "inPeriod": "neste período",
+        "openValue": "Valor em aberto",
+        "openDeals": "{count, plural, =1 {1 negócio aberto} other {# negócios abertos}}",
+        "byStage": "Negócios abertos por etapa",
+        "noOpenDeals": "Nenhum negócio aberto neste funil",
+        "won": "Ganhos",
+        "lost": "Perdidos",
+        "winRate": "Taxa de ganho",
+        "idle": "{count, plural, =1 {1 negócio aberto está} other {# negócios abertos estão}} sem atividade há 7+ dias"
       }
     }
   },
