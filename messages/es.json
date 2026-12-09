@@ -627,7 +627,25 @@
       "toastBulkDeleted": "{count} contactos eliminados",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Quitar el filtro {name}",
-      "selectContact": "Seleccionar {name}"
+      "selectContact": "Seleccionar {name}",
+      "toastConsentFailed": "No se pudo actualizar el contacto. Pide a un administrador que aplique la última actualización de la base de datos.",
+      "toastBlocked": "Contacto bloqueado. Las difusiones y automatizaciones lo omitirán.",
+      "toastUnblocked": "Contacto desbloqueado",
+      "toastOptedIn": "El contacto volvió a suscribirse",
+      "toastOptedOut": "Contacto dado de baja",
+      "optInAction": "Volver a suscribir a {brand}",
+      "optOutAction": "Dar de baja de {brand}",
+      "blockAction": "Bloquear contacto",
+      "unblockAction": "Desbloquear contacto",
+      "badgeBlocked": "Bloqueado",
+      "badgeOptedOut": "De baja",
+      "source": {
+        "whatsapp": "Escribió por WhatsApp",
+        "import": "Importado",
+        "manual": "Añadido a mano",
+        "api": "Añadido por API",
+        "broadcast_csv": "CSV de difusión"
+      }
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -2028,6 +2046,23 @@
         "saved": "Saved",
         "saveFailed": "Could not save the change",
         "templatesNote": "Message templates sync from the default number's WhatsApp Business Account, so keep all numbers under the same WABA. The default number is also used for contact-page and API sends unless another number is chosen."
+      },
+      "consent": {
+        "title": "Palabras de baja y alta",
+        "loadFailed": "No se pudieron cargar las palabras clave",
+        "migrationNeeded": "Ejecuta la migración 063 en Supabase para activarlo.",
+        "saved": "Palabras clave guardadas",
+        "saveFailed": "No se pudieron guardar las palabras clave",
+        "loading": "Cargando…",
+        "description": "Cuando un cliente envía solo una de estas palabras, se da de baja (o de alta) únicamente en esta marca. Las difusiones desde este número omiten a los contactos de baja. De baja ahora: {count}.",
+        "optOutKeywords": "Palabras de baja (separadas por comas)",
+        "optOutReply": "Respuesta tras la baja (opcional)",
+        "optOutReplyPlaceholder": "Ya no recibirás ofertas nuestras aquí. Envía START para volver a suscribirte.",
+        "optInKeywords": "Palabras de alta (separadas por comas)",
+        "optInReply": "Respuesta tras el alta (opcional)",
+        "optInReplyPlaceholder": "¡Bienvenido de nuevo! Volverás a recibir nuestras novedades.",
+        "hint": "No se distinguen mayúsculas ni signos, y una palabra dentro de una frase más larga no cuenta. Estos mensajes no activan flujos, automatizaciones ni el bot de IA.",
+        "save": "Guardar palabras"
       }
     },
     "sections": {
@@ -2870,7 +2905,8 @@
       "unknownError": "Error desconocido",
       "invalidRequestBody": "Cuerpo de la solicitud no válido",
       "titleEmpty": "El título no puede estar vacío",
-      "insertFailed": "error al insertar"
+      "insertFailed": "error al insertar",
+      "invalidBrand": "Esa marca no es uno de los números de WhatsApp de esta cuenta"
     },
     "account": {
       "apiKeys": {
@@ -3082,5 +3118,13 @@
     "empty": "No leads match these filters.",
     "overdue": "overdue",
     "today": "today"
+  },
+  "Brand": {
+    "allBrands": "Todas las marcas",
+    "switcherLabel": "Elegir marca",
+    "newItemsForBrand": "Los elementos nuevos se añaden a {brand}. Cambia de marca arriba para gestionar otra.",
+    "newItemsShared": "Mostrando todas las marcas. Los elementos nuevos se comparten entre todas; elige una marca arriba para añadirlos solo a ella.",
+    "brandField": "Marca",
+    "allBrandsShared": "Todas las marcas"
   }
 }

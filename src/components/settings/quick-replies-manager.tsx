@@ -25,6 +25,7 @@ import {
   type InteractiveMessagePayload,
 } from "@/lib/whatsapp/interactive";
 import type { QuickReply, QuickReplyKind } from "@/types";
+import { ALL_BRANDS, inBrand, useBrand } from "@/hooks/use-brand";
 
 interface DraftState {
   id?: string;
@@ -49,6 +50,10 @@ export function QuickRepliesManager() {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [saving, setSaving] = useState(false);
+  const tBrand = useTranslations("Brand");
+  // Quick replies follow the header brand (migration 063).
+  const { brandId, brand, multiBrand, labelFor } = useBrand();
+  const visible = items.filter((qr) => inBrand(qr.whatsapp_config_id, brandId));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,10 +87,13 @@ export function QuickRepliesManager() {
       toast.error(t("nameRequired"));
       return;
     }
-    const payload =
+    const base =
       draft.kind === "interactive"
         ? { title: draft.title, kind: "interactive", interactive_payload: draft.interactive_payload }
         : { title: draft.title, kind: "text", content_text: draft.content_text };
+    // New replies belong to the selected brand; edits keep their brand.
+    const payload =
+      !draft.id && brandId !== ALL_BRANDS ? { ...base, whatsapp_config_id: brandId } : base;
 
     setSaving(true);
     try {
@@ -110,7 +118,7 @@ export function QuickRepliesManager() {
     } finally {
       setSaving(false);
     }
-  }, [draft, load, t]);
+  }, [draft, load, t, brandId]);
 
   const remove = useCallback(
     async (id: string) => {
@@ -138,17 +146,25 @@ export function QuickRepliesManager() {
         }
       />
 
+      {multiBrand && (
+        <p className="mb-3 text-xs text-muted-foreground">
+          {brand
+            ? tBrand("newItemsForBrand", { brand: brand.label })
+            : tBrand("newItemsShared")}
+        </p>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-10">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
-      ) : items.length === 0 ? (
+      ) : visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
           {t("empty")}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {items.map((qr) => (
+          {visible.map((qr) => (
             <li
               key={qr.id}
               className="flex items-start gap-3 rounded-lg border border-border bg-card p-3"
@@ -159,7 +175,14 @@ export function QuickRepliesManager() {
                 <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{qr.title}</p>
+                <p className="truncate text-sm font-medium text-foreground">
+                  {qr.title}
+                  {multiBrand && qr.whatsapp_config_id && brandId === ALL_BRANDS && (
+                    <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                      · {labelFor(qr.whatsapp_config_id)}
+                    </span>
+                  )}
+                </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {qr.kind === "interactive" && qr.interactive_payload
                     ? interactivePayloadPreviewText(qr.interactive_payload)

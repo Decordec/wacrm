@@ -17,6 +17,8 @@ interface QuickReplyPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPick: (qr: QuickReply) => void;
+  /** Number the conversation runs on: only its brand's replies and shared ones show. */
+  whatsappConfigId?: string | null;
 }
 
 /**
@@ -28,6 +30,7 @@ export function QuickReplyPicker({
   open,
   onOpenChange,
   onPick,
+  whatsappConfigId,
 }: QuickReplyPickerProps) {
   const t = useTranslations("Inbox.composer");
   const [items, setItems] = useState<QuickReply[]>([]);
@@ -42,7 +45,16 @@ export function QuickReplyPicker({
         const res = await fetch("/api/quick-replies", { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
         if (!cancelled && res.ok) {
-          setItems((data.quick_replies as QuickReply[]) ?? []);
+          const all = (data.quick_replies as QuickReply[]) ?? [];
+          // Brand-scoped replies (migration 063) only in their own brand's chats.
+          setItems(
+            all.filter(
+              (qr) =>
+                !qr.whatsapp_config_id ||
+                !whatsappConfigId ||
+                qr.whatsapp_config_id === whatsappConfigId,
+            ),
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -51,7 +63,7 @@ export function QuickReplyPicker({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, whatsappConfigId]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

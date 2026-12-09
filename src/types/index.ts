@@ -124,7 +124,15 @@ export interface Contact {
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
    *  Inbox conversation list, for tag filtering). Absent otherwise. */
   tags?: Tag[];
+  /** Brand (whatsapp_config id) that brought this contact in — migration 063. */
+  brand_config_id?: string | null;
+  /** How the contact arrived — migration 063. */
+  source?: ContactSource | null;
+  /** Never messaged by broadcasts or automations — migration 063. */
+  blocked?: boolean;
 }
+
+export type ContactSource = 'whatsapp' | 'import' | 'manual' | 'api' | 'broadcast_csv';
 
 export interface Tag {
   id: string;
@@ -132,6 +140,8 @@ export interface Tag {
   name: string;
   color: string;
   created_at: string;
+  /** Brand this tag belongs to; null = shared by every brand (migration 063). */
+  whatsapp_config_id?: string | null;
 }
 
 export interface ContactTag {
@@ -668,6 +678,8 @@ export interface Automation {
   trigger_type: AutomationTriggerType;
   trigger_config: AutomationTriggerConfig;
   is_active: boolean;
+  /** Brand this automation runs for; null = every brand (migration 063). */
+  whatsapp_config_id?: string | null;
   execution_count: number;
   last_executed_at?: string | null;
   created_at: string;
@@ -723,6 +735,8 @@ export interface QuickReply {
   content_text?: string | null;
   /** Set when `kind === 'interactive'`. */
   interactive_payload?: InteractiveMessagePayload | null;
+  /** Brand this quick reply belongs to; null = every brand (migration 063). */
+  whatsapp_config_id?: string | null;
   created_at: string;
   updated_at: string;
 }

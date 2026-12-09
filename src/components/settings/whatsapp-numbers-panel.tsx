@@ -16,6 +16,7 @@ import { Plus, Star, Phone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { ConnectWhatsAppButton } from './connect-whatsapp-button';
+import { NumberConsentSettings } from './number-consent-settings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -225,6 +226,7 @@ export function WhatsAppNumbersPanel({
                   {t('pipeline')}: {pipelineName ?? t('noPipeline')}
                 </p>
               )}
+              <NumberConsentSettings numberId={n.id} canEdit={canEdit} />
             </div>
           );
         })}

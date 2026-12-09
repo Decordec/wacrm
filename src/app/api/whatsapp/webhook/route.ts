@@ -20,6 +20,8 @@ import {
 } from '@/lib/whatsapp/webhook-signature'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
+import { matchConsentKeyword, type ConsentAction } from '@/lib/contacts/consent'
+import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
@@ -457,6 +459,12 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
             id: config.id,
             pipelineId: config.pipeline_id ?? null,
             autoCreateDeal: config.auto_create_deal === true,
+            // Consent keywords (migration 063). Undefined on a database
+            // that isn't migrated yet; the helpers fall back to defaults.
+            optOutKeywords: config.opt_out_keywords ?? null,
+            optInKeywords: config.opt_in_keywords ?? null,
+            optOutReply: config.opt_out_reply ?? null,
+            optInReply: config.opt_in_reply ?? null,
           }
         )
       }
@@ -872,6 +880,19 @@ async function processMessage(
   if (!contactOutcome) return
   const contactRecord = contactOutcome.contact
 
+  // A contact the webhook just created belongs to the brand whose number
+  // it wrote to. Separate best-effort update (not part of the insert) so
+  // inbound keeps working on a database without migration 063.
+  if (contactOutcome.wasCreated) {
+    const { error: brandError } = await supabaseAdmin()
+      .from('contacts')
+      .update({ brand_config_id: number.id, source: 'whatsapp' })
+      .eq('id', contactRecord.id)
+    if (brandError) {
+      console.warn('[webhook] could not stamp contact brand:', brandError.message)
+    }
+  }
+
   // Find or create conversation
   const convResult = await findOrCreateConversation(
     accountId,
@@ -1066,6 +1087,38 @@ async function processMessage(
   // so the broadcast's `replied_count` advances (via the aggregate
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
+
+  // Opt-out / opt-in keywords (migration 063). A message that is exactly
+  // one of this number's keywords updates the contact's consent for THIS
+  // brand, gets the configured reply, and is not passed on to flows,
+  // automations or the AI bot.
+  if (message.type === 'text') {
+    const consent = matchConsentKeyword(
+      contentText ?? message.text?.body,
+      number.optOutKeywords,
+      number.optInKeywords
+    )
+    if (consent) {
+      const handled = await applyConsentKeyword({
+        accountId,
+        contactId: contactRecord.id,
+        conversationId: conversation.id,
+        number,
+        action: consent.action,
+        keyword: consent.keyword,
+      })
+      if (handled) {
+        await dispatchWebhookEvent(supabaseAdmin(), accountId, 'message.received', {
+          conversation_id: conversation.id,
+          contact_id: contactRecord.id,
+          whatsapp_message_id: message.id,
+          content_type: 'text',
+          text: contentText,
+        })
+        return
+      }
+    }
+  }
 
   // ============================================================
   // Flow runner dispatch.
@@ -1652,6 +1705,72 @@ interface InboundNumber {
   /** Pipeline this number's leads go into (migration 061). */
   pipelineId: string | null
   autoCreateDeal: boolean
+  optOutKeywords?: string[] | null
+  optInKeywords?: string[] | null
+  optOutReply?: string | null
+  optInReply?: string | null
+}
+
+/**
+ * Record an opt-out / opt-in for one brand and send that number's reply.
+ * Returns false when the consent table is missing (migration 063 not
+ * applied) so the message flows on as a normal inbound. Never throws.
+ */
+async function applyConsentKeyword(args: {
+  accountId: string
+  contactId: string
+  conversationId: string
+  number: InboundNumber
+  action: ConsentAction
+  keyword: string
+}): Promise<boolean> {
+  const { accountId, contactId, conversationId, number, action, keyword } = args
+  const db = supabaseAdmin()
+  try {
+    if (action === 'opt_out') {
+      const { error } = await db.from('contact_opt_outs').upsert(
+        {
+          account_id: accountId,
+          contact_id: contactId,
+          whatsapp_config_id: number.id,
+          reason: 'keyword',
+          keyword,
+        },
+        { onConflict: 'contact_id,whatsapp_config_id' }
+      )
+      if (error) throw new Error(error.message)
+    } else {
+      const { error } = await db
+        .from('contact_opt_outs')
+        .delete()
+        .eq('contact_id', contactId)
+        .eq('whatsapp_config_id', number.id)
+      if (error) throw new Error(error.message)
+    }
+  } catch (err) {
+    console.warn(
+      '[webhook] consent keyword not applied (is migration 063 applied?):',
+      err instanceof Error ? err.message : err
+    )
+    return false
+  }
+
+  const reply = (action === 'opt_out' ? number.optOutReply : number.optInReply)?.trim()
+  if (reply) {
+    try {
+      await sendMessageToConversation(db, accountId, {
+        conversationId,
+        messageType: 'text',
+        contentText: reply,
+      })
+    } catch (err) {
+      console.error(
+        '[webhook] consent reply failed:',
+        err instanceof Error ? err.message : err
+      )
+    }
+  }
+  return true
 }
 
 async function openDealForNewConversation(args: {

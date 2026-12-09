@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
+import { stampContactOrigin } from '@/lib/contacts/consent';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
@@ -50,6 +52,7 @@ export function ContactForm({
   const t = useTranslations('Contacts.form');
   const supabase = createClient();
   const { accountId } = useAuth();
+  const { brandId } = useBrand();
   const isEdit = !!contact;
 
   const [name, setName] = useState('');
@@ -189,6 +192,11 @@ export function ContactForm({
           .single();
         if (error) throw error;
         contactId = data.id;
+        // Added by hand, into the brand picked in the header.
+        await stampContactOrigin(supabase, [data.id], {
+          source: 'manual',
+          brandId: brandId !== ALL_BRANDS ? brandId : null,
+        });
       }
 
       // Sync tags

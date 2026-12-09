@@ -52,6 +52,11 @@ export async function POST(
       description: original.description,
       trigger_type: original.trigger_type,
       trigger_config: original.trigger_config,
+      // Same brand as the original (migration 063); omitted when unset so
+      // an unmigrated database never sees the column.
+      ...(original.whatsapp_config_id
+        ? { whatsapp_config_id: original.whatsapp_config_id }
+        : {}),
       is_active: false,
     })
     .select()

@@ -8,6 +8,7 @@
 // `created: false`; a new row returns 201 with `created: true`.
 // ============================================================
 
+import { stampContactOrigin } from '@/lib/contacts/consent';
 import { requireApiKey } from '@/lib/auth/api-context';
 import { ok, okList, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
 import {
@@ -122,6 +123,9 @@ export async function POST(request: Request) {
         company: typeof body.company === 'string' ? body.company : undefined,
       }
     );
+
+    // Source "api" (migration 063); best-effort, see stampContactOrigin.
+    if (created) await stampContactOrigin(ctx.supabase, [id], { source: 'api' });
 
     if (Array.isArray(body.tags)) {
       const applyTags = created ? setContactTags : addContactTags;

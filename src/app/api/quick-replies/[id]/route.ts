@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
+import { resolveBrandIdInput } from '@/lib/whatsapp/brand-id'
 import { isUuid } from '@/lib/api/v1/pagination'
 import {
   resolveQuickReplyPatch,
@@ -48,6 +49,13 @@ export async function PATCH(
 
   const patch = resolveQuickReplyPatch(body, stored as StoredQuickReply)
   if (!patch.ok) return NextResponse.json({ error: patch.error }, { status: 400 })
+
+  // Brand (migration 063): only written when the body names it.
+  const brandId = await resolveBrandIdInput(supabaseAdmin(), ctx.accountId, body)
+  if (brandId === false) {
+    return NextResponse.json({ error: t('common.invalidBrand') }, { status: 400 })
+  }
+  if (brandId !== undefined) patch.update.whatsapp_config_id = brandId
 
   if (Object.keys(patch.update).length === 0) {
     return NextResponse.json({ ok: true })

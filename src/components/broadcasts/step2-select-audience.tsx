@@ -41,6 +41,8 @@ interface AudienceConfig {
 interface Step2Props {
   /** Sending number when the account has several (one per brand). */
   brandNumber?: { id: string; label: string } | null;
+  /** The number the broadcast sends from: its opt-outs are left out of the count. */
+  sendingConfigId?: string | null;
   audience: AudienceConfig;
   onUpdate: (audience: AudienceConfig) => void;
   onNext: () => void;
@@ -49,6 +51,7 @@ interface Step2Props {
 
 export function Step2SelectAudience({
   brandNumber,
+  sendingConfigId,
   audience,
   onUpdate,
   onNext,
@@ -158,6 +161,7 @@ export function Step2SelectAudience({
         csvContacts: audience.csvContacts,
         excludeTagIds: audience.excludeTagIds,
         brandConfigId: audience.brandConfigId,
+        suppressConfigId: sendingConfigId ?? null,
       });
     } catch {
       count = null;
@@ -172,6 +176,7 @@ export function Step2SelectAudience({
     audience.csvContacts,
     audience.excludeTagIds,
     audience.brandConfigId,
+    sendingConfigId,
   ]);
 
   useEffect(() => {

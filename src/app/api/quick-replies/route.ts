@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
+import { resolveBrandIdInput } from '@/lib/whatsapp/brand-id'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -63,9 +64,16 @@ export async function POST(request: Request) {
     content_text = text
   }
 
+  // Brand (migration 063): validated against the account's numbers.
+  const brandId = await resolveBrandIdInput(supabaseAdmin(), ctx.accountId, body)
+  if (brandId === false) {
+    return NextResponse.json({ error: t('common.invalidBrand') }, { status: 400 })
+  }
+
   const { data, error } = await supabaseAdmin()
     .from('quick_replies')
     .insert({
+      ...(brandId ? { whatsapp_config_id: brandId } : {}),
       account_id: ctx.accountId,
       user_id: ctx.userId,
       title,

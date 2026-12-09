@@ -9,6 +9,7 @@ import {
 } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { ALL_BRANDS, useBrand } from "@/hooks/use-brand"
 import { toast } from "sonner"
 import {
   ArrowLeft,
@@ -107,6 +108,8 @@ export interface BuilderInitial {
   trigger_config: Record<string, unknown>
   is_active: boolean
   steps: BuilderStep[]
+  /** Brand it runs for; null = every brand (migration 063). Undefined = not set yet. */
+  whatsapp_config_id?: string | null
 }
 
 // ------------------------------------------------------------
@@ -657,6 +660,17 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const t = useTranslations("Automations.builder")
   const isEditing = !!initial.id
   const [state, setState] = useState<BuilderInitial>(initial)
+  const tBrand = useTranslations("Brand")
+  const { brands, brandId, multiBrand } = useBrand()
+  // A new automation starts on the brand picked in the header.
+  useEffect(() => {
+    if (isEditing || state.whatsapp_config_id !== undefined || !multiBrand) return
+    if (brandId !== ALL_BRANDS) {
+      // Seeding the default brand once the brand list is known.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setState((s) => ({ ...s, whatsapp_config_id: brandId }))
+    }
+  }, [isEditing, multiBrand, brandId, state.whatsapp_config_id])
   const [saving, setSaving] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
@@ -700,6 +714,11 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         trigger_config: state.trigger_config,
         is_active: state.is_active,
         steps: toApiSteps(state.steps),
+        // Only sent once chosen, so a single-number account (and a
+        // database without migration 063) never writes the column.
+        ...(state.whatsapp_config_id !== undefined
+          ? { whatsapp_config_id: state.whatsapp_config_id }
+          : {}),
       }
 
       const res = isEditing
@@ -759,6 +778,24 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           placeholder={t("untitled")}
           className="min-w-0 flex-1 rounded-md bg-transparent px-2 py-1 text-sm font-semibold text-foreground placeholder:text-muted-foreground focus:bg-muted focus:outline-none sm:text-base"
         />
+        {multiBrand && (
+          <select
+            value={state.whatsapp_config_id ?? ""}
+            onChange={(e) =>
+              setState((s) => ({ ...s, whatsapp_config_id: e.target.value || null }))
+            }
+            aria-label={tBrand("brandField")}
+            title={tBrand("brandField")}
+            className="h-9 max-w-[10rem] rounded-md border border-border bg-background px-2 text-xs text-foreground"
+          >
+            <option value="">{tBrand("allBrandsShared")}</option>
+            {brands.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="hidden sm:inline">{t("active")}</span>
           <Switch

@@ -80,10 +80,16 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
     // contact, verify it actually belongs to this account. A foreign or
     // forged id is refused silently — callers are fire-and-forget, and a
     // distinct error would leak whether a given contact UUID exists.
+    // Brand of the event (migration 063): the conversation's number, or
+    // failing that the contact's brand. Brand-scoped automations only
+    // run for their own brand.
+    let eventBrand: string | null = null
     if (input.contactId) {
+      // select('*') rather than naming 063's columns so this keeps
+      // working on a database that hasn't been migrated yet.
       const { data: owned, error: ownErr } = await db
         .from('contacts')
-        .select('id')
+        .select('*')
         .eq('id', input.contactId)
         .eq('account_id', input.accountId)
         .maybeSingle()
@@ -95,6 +101,9 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         console.warn('[automations] contact not in account, refusing dispatch', input.contactId)
         return
       }
+      // Blocked contacts are never messaged by automations.
+      if ((owned as { blocked?: boolean }).blocked === true) return
+      eventBrand = (owned as { brand_config_id?: string | null }).brand_config_id ?? null
     }
 
     // Same argument for `context.conversation_id` (GHSA-m4fx-g6pr-hrw8).
@@ -106,7 +115,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
     if (input.context?.conversation_id) {
       const { data: conv, error: convErr } = await db
         .from('conversations')
-        .select('id')
+        .select('id, whatsapp_config_id')
         .eq('id', input.context.conversation_id)
         .eq('account_id', input.accountId)
         .maybeSingle()
@@ -121,6 +130,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         )
         return
       }
+      eventBrand = (conv as { whatsapp_config_id?: string | null }).whatsapp_config_id ?? eventBrand
     }
 
     const { data: automations, error } = await db
@@ -137,6 +147,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
     if (!automations || automations.length === 0) return
 
     for (const automation of automations as Automation[]) {
+      if (!automationInBrand(automation, eventBrand)) continue
       if (!triggerMatches(automation, input.context)) continue
       try {
         await executeAutomation(automation, input)
@@ -147,6 +158,19 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
   } catch (err) {
     console.error('[automations] dispatch failed:', err)
   }
+}
+
+/**
+ * A brand-scoped automation (whatsapp_config_id set, migration 063) runs
+ * only for events on that brand. Unscoped automations run for every
+ * brand, as before. An event with no known brand only runs unscoped ones.
+ */
+export function automationInBrand(
+  automation: Pick<Automation, 'whatsapp_config_id'>,
+  eventBrand: string | null,
+): boolean {
+  if (!automation.whatsapp_config_id) return true
+  return automation.whatsapp_config_id === eventBrand
 }
 
 /**

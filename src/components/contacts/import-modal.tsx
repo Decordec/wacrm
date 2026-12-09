@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
+import { stampContactOrigin } from '@/lib/contacts/consent';
 import {
   dedupeByPhone,
   isUniqueViolation,
@@ -129,6 +131,7 @@ export function ImportModal({
   const t = useTranslations('Contacts.importModal');
   const supabase = createClient();
   const { accountId, canEditSettings } = useAuth();
+  const { brandId } = useBrand();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -274,6 +277,8 @@ export function ImportModal({
       }
 
       const tagAssignments: ContactTagAssignment[] = [];
+      // Every contact created by this import, for the source/brand stamp.
+      const newIds: string[] = [];
 
       // 4) Batch insert the genuinely-new rows in chunks of 50. The DB
       //    unique index is the backstop: a 23505 (race, or a format
@@ -310,6 +315,7 @@ export function ImportModal({
 
             if (!singleErr && singleData) {
               imported++;
+              newIds.push(singleData.id);
               if (source.tagNames.length > 0) {
                 tagAssignments.push({
                   contactId: singleData.id,
@@ -341,6 +347,7 @@ export function ImportModal({
         } else {
           const inserted = data ?? [];
           imported += inserted.length;
+          for (const row of inserted) newIds.push(row.id);
           // inserted[j] ↔ chunk[j] only holds because a single INSERT
           // preserves RETURNING order. If this path is ever split into
           // parallel inserts, zip by phone or returned id instead.
@@ -354,6 +361,12 @@ export function ImportModal({
           }
         }
       }
+
+      // Imported contacts: source "import", brand = the header brand.
+      await stampContactOrigin(supabase, newIds, {
+        source: 'import',
+        brandId: brandId !== ALL_BRANDS ? brandId : null,
+      });
 
       // 5) Wire tags onto the contacts we just created. Failure here must
       //    not mask a successful contact import.

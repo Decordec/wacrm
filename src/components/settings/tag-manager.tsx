@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Loader2, Plus, Tag as TagIcon, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { ALL_BRANDS, inBrand, useBrand } from '@/hooks/use-brand';
 import { fetchAccountTags } from '@/lib/settings/account-catalog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +48,10 @@ export function TagManager() {
   const t = useTranslations('Settings.tagsAndFields');
   const supabase = createClient();
   const { user, accountId, loading: authLoading } = useAuth();
+  const tBrand = useTranslations('Brand');
+  // Tags follow the header brand: a brand shows its own tags plus shared
+  // ones, and new tags are created for that brand (migration 063).
+  const { brandId, brand, multiBrand, labelFor } = useBrand();
 
   const [loading, setLoading] = useState(true);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -99,6 +104,7 @@ export function TagManager() {
         account_id: accountId,
         name: newTagName.trim(),
         color: selectedColor,
+        ...(brandId !== ALL_BRANDS ? { whatsapp_config_id: brandId } : {}),
       });
 
       if (error) throw error;
@@ -162,9 +168,16 @@ export function TagManager() {
           </div>
         ) : (
           <>
-            {tags.length > 0 ? (
+            {multiBrand && (
+              <p className="text-xs text-muted-foreground">
+                {brand
+                  ? tBrand('newItemsForBrand', { brand: brand.label })
+                  : tBrand('newItemsShared')}
+              </p>
+            )}
+            {tags.some((tag) => inBrand(tag.whatsapp_config_id, brandId)) ? (
               <div className="flex flex-wrap gap-2">
-                {tags.map((tag) => (
+                {tags.filter((tag) => inBrand(tag.whatsapp_config_id, brandId)).map((tag) => (
                   <span
                     key={tag.id}
                     className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
@@ -179,6 +192,11 @@ export function TagManager() {
                       style={{ backgroundColor: tag.color }}
                     />
                     {tag.name}
+                    {multiBrand && tag.whatsapp_config_id && brandId === ALL_BRANDS && (
+                      <span className="text-[10px] font-normal opacity-70">
+                        · {labelFor(tag.whatsapp_config_id)}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => confirmDelete(tag)}
