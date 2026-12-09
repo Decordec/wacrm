@@ -2065,6 +2065,40 @@
         "optInReplyPlaceholder": "Que bom ter você de volta! Você voltará a receber nossas novidades.",
         "hint": "Maiúsculas e pontuação são ignoradas, e uma palavra dentro de uma frase maior não conta. Essas mensagens não disparam fluxos, automações nem o bot de IA.",
         "save": "Salvar palavras"
+      },
+      "grow": {
+        "title": "Link, QR code e botão para o site",
+        "loading": "Verificando o número…",
+        "notConnected": "Este número ainda não está conectado, então não há link para compartilhar.",
+        "quality": {
+          "GREEN": "Qualidade: alta",
+          "YELLOW": "Qualidade: média",
+          "RED": "Qualidade: baixa",
+          "UNKNOWN": "Qualidade: desconhecida"
+        },
+        "limitUnlimited": "Sem limite diário",
+        "limitPerDay": "Até {count} clientes por dia",
+        "prefill": "Mensagem com que o cliente começa (opcional)",
+        "prefillPlaceholder": "Olá {brand}, quero saber mais",
+        "link": "Link do chat",
+        "noLink": "Disponível quando o número estiver conectado",
+        "copyLink": "Copiar link",
+        "copied": "Copiado",
+        "linkHint": "Compartilhe em posts, e-mails, links da bio ou anúncios. Abre um chat com este número.",
+        "qrAlt": "QR code que abre um chat de WhatsApp com {brand}",
+        "downloadQr": "Baixar QR",
+        "widget": "Botão de chat para o site",
+        "widgetColor": "Cor do botão",
+        "widgetPosition": "Posição do botão",
+        "positionRight": "Canto inferior direito",
+        "positionLeft": "Canto inferior esquerdo",
+        "widgetLabelPlaceholder": "Texto no botão (opcional)",
+        "widgetHint": "Cole no seu site logo antes da tag de fechamento do body. HTML simples, sem scripts.",
+        "copyCode": "Copiar código",
+        "autoMessages": "Mensagens automáticas deste número:",
+        "welcome": "Mensagem de boas-vindas",
+        "away": "Mensagem de ausência (fora do horário)",
+        "autoMessagesHint": "Abrem uma automação já definida para {brand}, então ela só responde aos chats deste número."
       }
     },
     "sections": {

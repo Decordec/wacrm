@@ -2065,6 +2065,40 @@
         "optInReplyPlaceholder": "Welcome back! You'll get our updates again.",
         "hint": "Matching ignores capitals and punctuation, and a word inside a longer sentence doesn't count. These messages don't trigger flows, automations or the AI bot.",
         "save": "Save keywords"
+      },
+      "grow": {
+        "title": "Link, QR code and website button",
+        "loading": "Checking the number…",
+        "notConnected": "This number isn't connected yet, so there's no link to share.",
+        "quality": {
+          "GREEN": "Quality: high",
+          "YELLOW": "Quality: medium",
+          "RED": "Quality: low",
+          "UNKNOWN": "Quality: unknown"
+        },
+        "limitUnlimited": "No daily limit",
+        "limitPerDay": "Up to {count} customers a day",
+        "prefill": "Message the customer starts with (optional)",
+        "prefillPlaceholder": "Hi {brand}, I'd like to know more",
+        "link": "Chat link",
+        "noLink": "Available once the number is connected",
+        "copyLink": "Copy link",
+        "copied": "Copied",
+        "linkHint": "Share it in posts, emails, bio links or ads. It opens a chat with this number.",
+        "qrAlt": "QR code that opens a WhatsApp chat with {brand}",
+        "downloadQr": "Download QR",
+        "widget": "Website chat button",
+        "widgetColor": "Button colour",
+        "widgetPosition": "Button position",
+        "positionRight": "Bottom right",
+        "positionLeft": "Bottom left",
+        "widgetLabelPlaceholder": "Text on the button (optional)",
+        "widgetHint": "Paste it on your website just before the closing body tag. Plain HTML, no scripts.",
+        "copyCode": "Copy code",
+        "autoMessages": "Auto messages for this number:",
+        "welcome": "Welcome message",
+        "away": "Away message (outside working hours)",
+        "autoMessagesHint": "These open an automation already set to {brand}, so it only answers this number's chats."
       }
     },
     "sections": {

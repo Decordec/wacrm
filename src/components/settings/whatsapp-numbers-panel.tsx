@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { ConnectWhatsAppButton } from './connect-whatsapp-button';
 import { NumberConsentSettings } from './number-consent-settings';
+import { NumberGrowthTools } from './number-growth-tools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -227,6 +228,7 @@ export function WhatsAppNumbersPanel({
                 </p>
               )}
               <NumberConsentSettings numberId={n.id} canEdit={canEdit} />
+              <NumberGrowthTools numberId={n.id} label={n.label || t('unnamed')} />
             </div>
           );
         })}
