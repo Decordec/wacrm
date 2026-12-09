@@ -49,12 +49,16 @@ import {
   SlidersHorizontal,
   Filter,
   X,
+  Ban,
+  BellOff,
+  BellRing,
 } from 'lucide-react';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { useCan } from '@/hooks/use-can';
+import { ALL_BRANDS, inBrand, useBrand } from '@/hooks/use-brand';
 import { GatedButton } from '@/components/ui/gated-button';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -67,6 +71,8 @@ const PAGE_SIZE = 25;
 
 interface ContactWithTags extends Contact {
   tags?: Tag[];
+  /** Brands (whatsapp_config ids) this contact opted out of — migration 063. */
+  optedOutOf?: string[];
 }
 
 export default function ContactsPage() {
@@ -76,6 +82,8 @@ export default function ContactsPage() {
   const supabase = createClient();
   const canEdit = useCan('send-messages');
   const canEditSettings = useCan('edit-settings');
+  const { brandId, multiBrand, labelFor } = useBrand();
+  const brandScoped = brandId !== ALL_BRANDS;
 
   const [contacts, setContacts] = useState<ContactWithTags[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,7 +149,28 @@ export default function ContactsPage() {
     let count: number;
     let countIsExact = true;
 
-    if (selectedTagIds.length > 0) {
+    if (brandScoped) {
+      // Brand selected in the header: contacts brought in by that brand
+      // or that talked to its number (migration 063 RPC), with the tag
+      // filter and search applied in the same query.
+      const { data, error } = await supabase.rpc('filter_contacts_by_brand', {
+        p_brand: brandId,
+        p_tag_ids: selectedTagIds.length > 0 ? selectedTagIds : null,
+        p_search: contactSearchPattern(term),
+        p_limit: PAGE_SIZE,
+        p_offset: from,
+      });
+      if (seq !== fetchSeq.current) return;
+      if (error) {
+        toast.error(t('toastFailedLoad'));
+        setLoading(false);
+        return;
+      }
+      const rows = (data ?? []) as { contact: Contact; total_count: number }[];
+      contactRows = rows.map((r) => r.contact);
+      count = rows.length > 0 ? Number(rows[0].total_count) : 0;
+      countIsExact = rows.length > 0;
+    } else if (selectedTagIds.length > 0) {
       // Tag filter active — resolve it server-side (join + distinct +
       // windowed total count + pagination) so a tag covering many
       // contacts can't silently truncate the result or overflow an IN
@@ -212,6 +241,18 @@ export default function ContactsPage() {
       .in('contact_id', contactIds);
     if (seq !== fetchSeq.current) return; // superseded by a newer fetch
 
+    // Per-brand opt-outs for the visible rows. Missing table (migration
+    // 063 not applied) just means no badges.
+    const { data: optOutRows } = await supabase
+      .from('contact_opt_outs')
+      .select('contact_id, whatsapp_config_id')
+      .in('contact_id', contactIds);
+    if (seq !== fetchSeq.current) return;
+    const optOutsByContact: Record<string, string[]> = {};
+    (optOutRows ?? []).forEach((row: { contact_id: string; whatsapp_config_id: string }) => {
+      (optOutsByContact[row.contact_id] ??= []).push(row.whatsapp_config_id);
+    });
+
     const tagsByContact: Record<string, string[]> = {};
     contactTags?.forEach((ct) => {
       if (!tagsByContact[ct.contact_id]) tagsByContact[ct.contact_id] = [];
@@ -223,11 +264,12 @@ export default function ContactsPage() {
       tags: (tagsByContact[c.id] ?? [])
         .map((tid) => tagsMap[tid])
         .filter(Boolean),
+      optedOutOf: optOutsByContact[c.id] ?? [],
     }));
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, tagsMap, t, brandScoped, brandId]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -340,9 +382,48 @@ export default function ContactsPage() {
 
   // Tag filter helpers. Every change resets to page 0 — the result set
   // shrinks/grows so page N may no longer be valid (mirrors the search box).
-  const allTags = Object.values(tagsMap).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
+  const allTags = Object.values(tagsMap)
+    .filter((tag) => inBrand(tag.whatsapp_config_id, brandId))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  // Block / unblock (account-wide) and opt out / opt back in (selected
+  // brand). Both are migration 063 columns/tables.
+  async function toggleBlocked(contact: ContactWithTags) {
+    const next = !contact.blocked;
+    const { error } = await supabase
+      .from('contacts')
+      .update({ blocked: next })
+      .eq('id', contact.id);
+    if (error) {
+      toast.error(t('toastConsentFailed'));
+      return;
+    }
+    toast.success(next ? t('toastBlocked') : t('toastUnblocked'));
+    fetchContacts();
+  }
+
+  async function toggleOptOut(contact: ContactWithTags) {
+    if (!brandScoped) return;
+    const isOut = contact.optedOutOf?.includes(brandId);
+    const { error } = isOut
+      ? await supabase
+          .from('contact_opt_outs')
+          .delete()
+          .eq('contact_id', contact.id)
+          .eq('whatsapp_config_id', brandId)
+      : await supabase.from('contact_opt_outs').insert({
+          account_id: contact.account_id,
+          contact_id: contact.id,
+          whatsapp_config_id: brandId,
+          reason: 'manual',
+        });
+    if (error) {
+      toast.error(t('toastConsentFailed'));
+      return;
+    }
+    toast.success(isOut ? t('toastOptedIn') : t('toastOptedOut'));
+    fetchContacts();
+  }
   const hasActiveFilters = search.trim().length > 0 || selectedTagIds.length > 0;
 
   function toggleTagFilter(tagId: string) {
@@ -622,6 +703,12 @@ export default function ContactsPage() {
                   </TableCell>
                   <TableCell className="text-foreground font-medium">
                     {contact.name || <span className="text-muted-foreground italic">{t('unnamed')}</span>}
+                    <ContactBadges
+                      contact={contact}
+                      brandId={brandId}
+                      showBrand={multiBrand && !brandScoped}
+                      labelFor={labelFor}
+                    />
                   </TableCell>
                   <TableCell className="text-muted-foreground font-mono text-xs">
                     {contact.phone}
@@ -692,6 +779,36 @@ export default function ContactsPage() {
                           <Pencil className="size-4" />
                           {t('editAction')}
                         </DropdownMenuItem>
+                        {canEdit && brandScoped && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleOptOut(contact);
+                            }}
+                            className="text-popover-foreground focus:bg-muted focus:text-foreground"
+                          >
+                            {contact.optedOutOf?.includes(brandId) ? (
+                              <BellRing className="size-4" />
+                            ) : (
+                              <BellOff className="size-4" />
+                            )}
+                            {contact.optedOutOf?.includes(brandId)
+                              ? t('optInAction', { brand: labelFor(brandId) ?? '' })
+                              : t('optOutAction', { brand: labelFor(brandId) ?? '' })}
+                          </DropdownMenuItem>
+                        )}
+                        {canEdit && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleBlocked(contact);
+                            }}
+                            className="text-popover-foreground focus:bg-muted focus:text-foreground"
+                          >
+                            <Ban className="size-4" />
+                            {contact.blocked ? t('unblockAction') : t('blockAction')}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator className="bg-border" />
                         <DropdownMenuItem
                           variant="destructive"
@@ -847,6 +964,47 @@ export default function ContactsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Small status line under a contact's name: brand, source, consent. */
+function ContactBadges({
+  contact,
+  brandId,
+  showBrand,
+  labelFor,
+}: {
+  contact: ContactWithTags;
+  brandId: string;
+  showBrand: boolean;
+  labelFor: (id: string | null | undefined) => string | null;
+}) {
+  const t = useTranslations('Contacts.page');
+  const optedOut =
+    brandId === ALL_BRANDS
+      ? (contact.optedOutOf?.length ?? 0) > 0
+      : contact.optedOutOf?.includes(brandId) ?? false;
+  const brandLabel = showBrand ? labelFor(contact.brand_config_id) : null;
+  if (!brandLabel && !contact.source && !contact.blocked && !optedOut) return null;
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] font-normal">
+      {brandLabel && (
+        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">{brandLabel}</span>
+      )}
+      {contact.source && (
+        <span className="text-muted-foreground">{t(`source.${contact.source}`)}</span>
+      )}
+      {contact.blocked && (
+        <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-destructive">
+          {t('badgeBlocked')}
+        </span>
+      )}
+      {optedOut && (
+        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
+          {t('badgeOptedOut')}
+        </span>
+      )}
     </div>
   );
 }

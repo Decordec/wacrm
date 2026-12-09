@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
+import { fetchSuppressedContactIds } from '@/lib/contacts/consent';
 import type { Contact } from '@/types';
 
 export type CustomFieldOperator = 'is' | 'is_not' | 'contains';
@@ -30,6 +31,12 @@ export interface AudienceConfig {
    * restriction. Ignored for CSV uploads, which are an explicit list.
    */
   brandConfigId?: string | null;
+  /**
+   * The number the broadcast sends from. When set, contacts who opted
+   * out of that brand, and blocked contacts, are left out (migration
+   * 063). Applies to every audience type, CSV included.
+   */
+  suppressConfigId?: string | null;
 }
 
 export function fetchBrandContactIds(
@@ -45,7 +52,24 @@ export function fetchBrandContactIds(
         .order('id')
         .range(from, to),
     );
-    return new Set(rows.map((row) => row.contact_id).filter(Boolean));
+    const ids = new Set(rows.map((row) => row.contact_id).filter(Boolean));
+    // Contacts imported or added straight into this brand (migration
+    // 063) belong to it even before they have a conversation. Tolerates
+    // the column not existing yet.
+    try {
+      const owned = await fetchAllPages<{ id: string }>((from, to) =>
+        db
+          .from('contacts')
+          .select('id')
+          .eq('brand_config_id', whatsappConfigId)
+          .order('id')
+          .range(from, to),
+      );
+      for (const row of owned) ids.add(row.id);
+    } catch {
+      // pre-063 database: conversations alone decide the brand
+    }
+    return ids;
   });
 }
 
@@ -127,10 +151,16 @@ async function fetchExcludedIds(
   db: SupabaseClient,
   audience: AudienceConfig,
 ): Promise<Set<string>> {
-  if (!audience.excludeTagIds || audience.excludeTagIds.length === 0) {
-    return new Set();
+  const excluded =
+    audience.excludeTagIds && audience.excludeTagIds.length > 0
+      ? await fetchTaggedContactIds(db, audience.excludeTagIds)
+      : new Set<string>();
+  if (audience.suppressConfigId !== undefined) {
+    for (const id of await fetchSuppressedContactIds(db, audience.suppressConfigId)) {
+      excluded.add(id);
+    }
   }
-  return fetchTaggedContactIds(db, audience.excludeTagIds);
+  return excluded;
 }
 
 function hasCustomFieldFilter(

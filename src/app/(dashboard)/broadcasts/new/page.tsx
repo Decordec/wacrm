@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -50,6 +50,12 @@ export default function NewBroadcastPage() {
   const [headerMediaUrl, setHeaderMediaUrl] = useState('');
   const [name, setName] = useState('');
   const [whatsappConfigId, setWhatsappConfigId] = useState<string | null>(null);
+  // What the send step counts: the audience minus contacts opted out of
+  // the sending number and blocked contacts (migration 063).
+  const sendAudience = useMemo(
+    () => ({ ...audience, suppressConfigId: whatsappConfigId }),
+    [audience, whatsappConfigId],
+  );
 
   async function handleSend() {
     if (!template) return;
@@ -234,6 +240,7 @@ export default function NewBroadcastPage() {
           {currentStep === 1 && (
             <Step2SelectAudience
               brandNumber={brandNumber}
+              sendingConfigId={whatsappConfigId}
               audience={audience}
               onUpdate={setAudience}
               onNext={() => setCurrentStep(2)}
@@ -256,7 +263,7 @@ export default function NewBroadcastPage() {
               name={name}
               onNameChange={setName}
               template={template}
-              audience={audience}
+              audience={sendAudience}
               onSend={handleSend}
               onSaveDraft={handleSaveDraft}
               onBack={() => setCurrentStep(2)}

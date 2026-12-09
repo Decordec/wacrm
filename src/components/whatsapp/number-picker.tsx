@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -38,6 +39,8 @@ export function NumberPicker({
 }) {
   const t = useTranslations('MultiNumber');
   const [numbers, setNumbers] = useState<NumberOption[]>([]);
+  // The brand picked in the header becomes the starting number.
+  const { brandId } = useBrand();
 
   useEffect(() => {
     let cancelled = false;
@@ -48,12 +51,19 @@ export function NumberPicker({
         .order('is_default', { ascending: false })
         .order('created_at', { ascending: true });
       if (cancelled || !data) return;
-      setNumbers(data as NumberOption[]);
+      const rows = data as NumberOption[];
+      setNumbers(rows);
+      // Selected header brand first, then the default number.
+      const preferred =
+        brandId !== ALL_BRANDS ? rows.find((n) => n.id === brandId) : undefined;
+      const ordered = preferred
+        ? [preferred, ...rows.filter((n) => n !== preferred)]
+        : rows;
       onNumbersLoaded?.(
-        (data as NumberOption[]).map((n) => ({ id: n.id, label: n.label || n.phone_number_id })),
+        ordered.map((n) => ({ id: n.id, label: n.label || n.phone_number_id })),
       );
-      // Preselect the default number so the value is never ambiguous.
-      if (!value && data.length > 0) onChange(data[0].id);
+      // Preselect so the value is never ambiguous.
+      if (!value && ordered.length > 0) onChange(ordered[0].id);
     })();
     return () => {
       cancelled = true;

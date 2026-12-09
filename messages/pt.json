@@ -627,7 +627,25 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "toastConsentFailed": "Não foi possível atualizar o contato. Peça a um administrador para aplicar a última atualização do banco de dados.",
+      "toastBlocked": "Contato bloqueado. Disparos e automações vão ignorá-lo.",
+      "toastUnblocked": "Contato desbloqueado",
+      "toastOptedIn": "Contato voltou a aceitar mensagens",
+      "toastOptedOut": "Contato descadastrado",
+      "optInAction": "Recadastrar em {brand}",
+      "optOutAction": "Descadastrar de {brand}",
+      "blockAction": "Bloquear contato",
+      "unblockAction": "Desbloquear contato",
+      "badgeBlocked": "Bloqueado",
+      "badgeOptedOut": "Descadastrado",
+      "source": {
+        "whatsapp": "Escreveu no WhatsApp",
+        "import": "Importado",
+        "manual": "Adicionado à mão",
+        "api": "Adicionado via API",
+        "broadcast_csv": "CSV de disparo"
+      }
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -2028,6 +2046,23 @@
         "saved": "Saved",
         "saveFailed": "Could not save the change",
         "templatesNote": "Message templates sync from the default number's WhatsApp Business Account, so keep all numbers under the same WABA. The default number is also used for contact-page and API sends unless another number is chosen."
+      },
+      "consent": {
+        "title": "Palavras de descadastro e recadastro",
+        "loadFailed": "Não foi possível carregar as palavras-chave",
+        "migrationNeeded": "Execute a migração 063 no Supabase para ativar isto.",
+        "saved": "Palavras-chave salvas",
+        "saveFailed": "Não foi possível salvar as palavras-chave",
+        "loading": "Carregando…",
+        "description": "Quando um cliente envia só uma destas palavras, ele é descadastrado (ou recadastrado) apenas nesta marca. Disparos deste número ignoram contatos descadastrados. Descadastrados agora: {count}.",
+        "optOutKeywords": "Palavras de descadastro (separadas por vírgula)",
+        "optOutReply": "Resposta após descadastro (opcional)",
+        "optOutReplyPlaceholder": "Você não vai mais receber ofertas nossas aqui. Envie START para voltar.",
+        "optInKeywords": "Palavras de recadastro (separadas por vírgula)",
+        "optInReply": "Resposta após recadastro (opcional)",
+        "optInReplyPlaceholder": "Que bom ter você de volta! Você voltará a receber nossas novidades.",
+        "hint": "Maiúsculas e pontuação são ignoradas, e uma palavra dentro de uma frase maior não conta. Essas mensagens não disparam fluxos, automações nem o bot de IA.",
+        "save": "Salvar palavras"
       }
     },
     "sections": {
@@ -2870,7 +2905,8 @@
       "unknownError": "Erro desconhecido",
       "invalidRequestBody": "Corpo da requisição inválido",
       "titleEmpty": "O título não pode ficar vazio",
-      "insertFailed": "falha ao inserir"
+      "insertFailed": "falha ao inserir",
+      "invalidBrand": "Essa marca não é um dos números de WhatsApp desta conta"
     },
     "account": {
       "apiKeys": {
@@ -3082,5 +3118,13 @@
     "empty": "No leads match these filters.",
     "overdue": "overdue",
     "today": "today"
+  },
+  "Brand": {
+    "allBrands": "Todas as marcas",
+    "switcherLabel": "Escolher marca",
+    "newItemsForBrand": "Itens novos são adicionados a {brand}. Troque de marca no topo para gerenciar outra.",
+    "newItemsShared": "Mostrando todas as marcas. Itens novos são compartilhados entre todas; escolha uma marca no topo para adicioná-los só a ela.",
+    "brandField": "Marca",
+    "allBrandsShared": "Todas as marcas"
   }
 }

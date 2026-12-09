@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
+import { resolveBrandIdInput } from '@/lib/whatsapp/brand-id'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import {
   loadStepsTree,
@@ -106,6 +107,13 @@ export async function PATCH(
   ] as const) {
     if (k in body) update[k] = body[k]
   }
+
+  // Brand (migration 063): only written when the body names it.
+  const brandId = await resolveBrandIdInput(supabaseAdmin(), accountId, body)
+  if (brandId === false) {
+    return NextResponse.json({ error: t('common.invalidBrand') }, { status: 400 })
+  }
+  if (brandId !== undefined) update.whatsapp_config_id = brandId
 
   // If this PATCH leaves the automation active (either explicitly
   // activating it OR editing an already-active one), validate the

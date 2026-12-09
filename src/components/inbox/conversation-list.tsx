@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useBrand } from "@/hooks/use-brand";
 import {
   CONVERSATION_SELECT,
   matchesContactFilters,
@@ -85,7 +86,9 @@ export function ConversationList({
   // Connected WhatsApp numbers (migration 061). The number badge and
   // filter only appear once an account runs more than one number.
   const [numbers, setNumbers] = useState<{ id: string; label: string | null; phone_number_id: string }[]>([]);
-  const [numberFilter, setNumberFilter] = useState<string>("all");
+  // Brand tab = the app-wide brand switcher (use-brand), so picking a
+  // brand here or in the header keeps every screen in step.
+  const { brandId: numberFilter, setBrandId: selectNumberFilter } = useBrand();
   const tNumbers = useTranslations("MultiNumber");
 
   // Keep the latest callback in a ref so the fetch effect below can
@@ -187,27 +190,6 @@ export function ConversationList({
     }
     return m;
   }, [conversations]);
-  // Remember the last brand inbox on this device.
-  const selectNumberFilter = (id: string) => {
-    setNumberFilter(id);
-    try {
-      localStorage.setItem("wacrm.inbox.number", id);
-    } catch {
-      // storage unavailable (private mode) — selection still applies
-    }
-  };
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("wacrm.inbox.number");
-      if (saved && (saved === "all" || numbers.some((n) => n.id === saved))) {
-        // Restoring a persisted UI choice once the numbers are known.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setNumberFilter(saved);
-      }
-    } catch {
-      // ignore
-    }
-  }, [numbers]);
 
   // Company options are derived from the loaded conversations — there's no
   // separate companies table, and only companies with a live conversation

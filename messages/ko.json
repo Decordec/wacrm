@@ -627,7 +627,25 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "toastConsentFailed": "연락처를 업데이트하지 못했습니다. 관리자에게 최신 데이터베이스 업데이트를 적용해 달라고 요청하세요.",
+      "toastBlocked": "연락처를 차단했습니다. 브로드캐스트와 자동화에서 제외됩니다.",
+      "toastUnblocked": "연락처 차단을 해제했습니다",
+      "toastOptedIn": "연락처가 다시 수신에 동의했습니다",
+      "toastOptedOut": "연락처가 수신 거부되었습니다",
+      "optInAction": "{brand} 수신 다시 동의",
+      "optOutAction": "{brand} 수신 거부",
+      "blockAction": "연락처 차단",
+      "unblockAction": "연락처 차단 해제",
+      "badgeBlocked": "차단됨",
+      "badgeOptedOut": "수신 거부",
+      "source": {
+        "whatsapp": "WhatsApp으로 연락",
+        "import": "가져옴",
+        "manual": "직접 추가",
+        "api": "API로 추가",
+        "broadcast_csv": "브로드캐스트 CSV"
+      }
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -2028,6 +2046,23 @@
         "saved": "Saved",
         "saveFailed": "Could not save the change",
         "templatesNote": "Message templates sync from the default number's WhatsApp Business Account, so keep all numbers under the same WABA. The default number is also used for contact-page and API sends unless another number is chosen."
+      },
+      "consent": {
+        "title": "수신 거부 및 재동의 키워드",
+        "loadFailed": "키워드 설정을 불러오지 못했습니다",
+        "migrationNeeded": "이 기능을 켜려면 Supabase에서 데이터베이스 마이그레이션 063을 실행하세요.",
+        "saved": "키워드 설정을 저장했습니다",
+        "saveFailed": "키워드 설정을 저장하지 못했습니다",
+        "loading": "불러오는 중…",
+        "description": "고객이 이 단어 중 하나만 보내면 이 브랜드에 대해서만 수신 거부(또는 재동의)됩니다. 이 번호의 브로드캐스트는 수신 거부한 연락처를 건너뜁니다. 현재 수신 거부: {count}명.",
+        "optOutKeywords": "수신 거부 단어(쉼표로 구분)",
+        "optOutReply": "수신 거부 후 답장(선택)",
+        "optOutReplyPlaceholder": "이제 이곳에서 혜택 메시지를 보내지 않습니다. 다시 받으려면 START를 보내 주세요.",
+        "optInKeywords": "재동의 단어(쉼표로 구분)",
+        "optInReply": "재동의 후 답장(선택)",
+        "optInReplyPlaceholder": "다시 오신 것을 환영합니다! 소식을 다시 보내 드릴게요.",
+        "hint": "대소문자와 문장 부호는 무시하며, 긴 문장 속 단어는 해당하지 않습니다. 이 메시지는 플로우, 자동화, AI 봇을 실행하지 않습니다.",
+        "save": "키워드 저장"
       }
     },
     "sections": {
@@ -2870,7 +2905,8 @@
       "unknownError": "알 수 없는 오류",
       "invalidRequestBody": "잘못된 요청 본문입니다",
       "titleEmpty": "제목은 비워둘 수 없습니다",
-      "insertFailed": "추가하지 못했습니다"
+      "insertFailed": "추가하지 못했습니다",
+      "invalidBrand": "이 브랜드는 이 계정의 WhatsApp 번호가 아닙니다"
     },
     "account": {
       "apiKeys": {
@@ -3082,5 +3118,13 @@
     "empty": "No leads match these filters.",
     "overdue": "overdue",
     "today": "today"
+  },
+  "Brand": {
+    "allBrands": "모든 브랜드",
+    "switcherLabel": "브랜드 선택",
+    "newItemsForBrand": "새 항목은 {brand}에 추가됩니다. 다른 브랜드를 관리하려면 상단에서 브랜드를 바꾸세요.",
+    "newItemsShared": "모든 브랜드를 보는 중입니다. 새 항목은 모든 브랜드가 함께 사용합니다. 한 브랜드에만 추가하려면 상단에서 브랜드를 고르세요.",
+    "brandField": "브랜드",
+    "allBrandsShared": "모든 브랜드"
   }
 }

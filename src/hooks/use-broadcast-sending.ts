@@ -7,6 +7,7 @@ import {
   BATCH_SEND_ATTEMPTS,
   batchRetryDelayMs,
 } from '@/lib/broadcast-retry';
+import { stampContactOrigin } from '@/lib/contacts/consent';
 import {
   resolveAudienceContacts,
   type AudienceConfig,
@@ -190,7 +191,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
   async function resolveAudience(audience: AudienceConfig): Promise<Contact[]> {
     const supabase = createClient();
     return resolveAudienceContacts(supabase, audience, (rows) =>
-      upsertCsvContacts(supabase, rows),
+      upsertCsvContacts(supabase, rows, audience.suppressConfigId ?? null),
     );
   }
 
@@ -211,6 +212,8 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
   async function upsertCsvContacts(
     supabase: ReturnType<typeof createClient>,
     csvRows: { phone: string; name?: string }[],
+    /** Sending number: new CSV contacts belong to its brand (migration 063). */
+    csvBrandId: string | null = null,
   ): Promise<Contact[]> {
     if (csvRows.length === 0) return [];
 
@@ -291,6 +294,11 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
         const key = normalizeKey(c.phone ?? '');
         if (key) byKey.set(key, c);
       }
+      await stampContactOrigin(
+        supabase,
+        ((inserted ?? []) as Contact[]).map((c) => c.id),
+        { source: 'broadcast_csv', brandId: csvBrandId },
+      );
     }
 
     // Preserve input order so analytics roughly matches the CSV order.
@@ -324,7 +332,12 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
 
       // ── Step 1: Resolve audience contacts ─────────────────────────
       setProgress(5);
-      const contacts = await resolveAudience(payload.audience);
+      // Opted-out (for this number) and blocked contacts never receive
+      // a broadcast, whatever the audience filter says.
+      const contacts = await resolveAudience({
+        ...payload.audience,
+        suppressConfigId: payload.whatsappConfigId ?? null,
+      });
 
       if (contacts.length === 0) {
         throw new Error(t('noContactsForAudience'));

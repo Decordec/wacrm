@@ -111,6 +111,8 @@ interface MediaDraft {
 
 interface MessageComposerProps {
   conversationId: string;
+  /** Number the conversation runs on (scopes quick replies per brand). */
+  whatsappConfigId?: string | null;
   sessionExpired: boolean;
   onSend: (text: string, replyToId?: string) => void;
   onSendMedia: (payload: SendMediaPayload) => void;
@@ -133,6 +135,7 @@ const OPUS_ENCODER_PATH = "/opus/encoderWorker.min.js";
 
 export function MessageComposer({
   conversationId,
+  whatsappConfigId,
   sessionExpired,
   onSend,
   onSendMedia,
@@ -832,6 +835,7 @@ export function MessageComposer({
         open={quickReplyOpen}
         onOpenChange={setQuickReplyOpen}
         onPick={handlePickQuickReply}
+        whatsappConfigId={whatsappConfigId}
       />
     </div>
   );

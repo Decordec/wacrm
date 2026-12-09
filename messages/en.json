@@ -627,7 +627,25 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "toastConsentFailed": "Could not update the contact. Ask an admin to run the latest database update.",
+      "toastBlocked": "Contact blocked. Broadcasts and automations will skip them.",
+      "toastUnblocked": "Contact unblocked",
+      "toastOptedIn": "Contact opted back in",
+      "toastOptedOut": "Contact opted out",
+      "optInAction": "Opt back in to {brand}",
+      "optOutAction": "Opt out of {brand}",
+      "blockAction": "Block contact",
+      "unblockAction": "Unblock contact",
+      "badgeBlocked": "Blocked",
+      "badgeOptedOut": "Opted out",
+      "source": {
+        "whatsapp": "Wrote on WhatsApp",
+        "import": "Imported",
+        "manual": "Added by hand",
+        "api": "Added via API",
+        "broadcast_csv": "Broadcast CSV"
+      }
     },
     "form": {
       "addTitle": "Add Contact",
@@ -2028,6 +2046,23 @@
         "saved": "Saved",
         "saveFailed": "Could not save the change",
         "templatesNote": "Message templates sync from the default number's WhatsApp Business Account, so keep all numbers under the same WABA. The default number is also used for contact-page and API sends unless another number is chosen."
+      },
+      "consent": {
+        "title": "Opt-out and opt-in keywords",
+        "loadFailed": "Could not load the keyword settings",
+        "migrationNeeded": "Run database migration 063 in Supabase to turn this on.",
+        "saved": "Keyword settings saved",
+        "saveFailed": "Could not save the keyword settings",
+        "loading": "Loading…",
+        "description": "When a customer sends one of these words on its own, they are opted out of (or back in to) this brand only. Broadcasts from this number skip opted-out contacts. Opted out right now: {count}.",
+        "optOutKeywords": "Opt-out words (comma separated)",
+        "optOutReply": "Reply after opting out (optional)",
+        "optOutReplyPlaceholder": "You won't get offers from us here any more. Send START to subscribe again.",
+        "optInKeywords": "Opt-in words (comma separated)",
+        "optInReply": "Reply after opting in (optional)",
+        "optInReplyPlaceholder": "Welcome back! You'll get our updates again.",
+        "hint": "Matching ignores capitals and punctuation, and a word inside a longer sentence doesn't count. These messages don't trigger flows, automations or the AI bot.",
+        "save": "Save keywords"
       }
     },
     "sections": {
@@ -2870,7 +2905,8 @@
       "unknownError": "Unknown error",
       "invalidRequestBody": "Invalid request body",
       "titleEmpty": "title cannot be empty",
-      "insertFailed": "insert failed"
+      "insertFailed": "insert failed",
+      "invalidBrand": "That brand is not one of this account's WhatsApp numbers"
     },
     "account": {
       "apiKeys": {
@@ -3082,5 +3118,13 @@
     "empty": "No leads match these filters.",
     "overdue": "overdue",
     "today": "today"
+  },
+  "Brand": {
+    "allBrands": "All brands",
+    "switcherLabel": "Choose brand",
+    "newItemsForBrand": "New items are added to {brand}. Switch brand at the top to manage another brand.",
+    "newItemsShared": "Showing every brand. New items are shared by all brands; pick a brand at the top to add items just for it.",
+    "brandField": "Brand",
+    "allBrandsShared": "All brands"
   }
 }

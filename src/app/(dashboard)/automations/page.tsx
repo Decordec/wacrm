@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { useCan } from "@/hooks/use-can"
 import { useTranslations } from "next-intl"
+import { ALL_BRANDS, inBrand, useBrand } from "@/hooks/use-brand"
 import type { Automation } from "@/types"
 import { Button } from "@/components/ui/button"
 import { GatedButton } from "@/components/ui/gated-button"
@@ -64,6 +65,8 @@ export default function AutomationsPage() {
   const t = useTranslations("Automations.list")
   const tGate = useTranslations("GatedButton")
   const [automations, setAutomations] = useState<Automation[] | null>(null)
+  // Header brand filter (migration 063): a brand's own automations plus shared ones.
+  const { brandId, multiBrand, labelFor } = useBrand()
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Automation | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -216,10 +219,13 @@ export default function AutomationsPage() {
         </div>
       ) : (
         <ul className="space-y-3">
-          {automations.map((a) => (
+          {automations.filter((a) => inBrand(a.whatsapp_config_id, brandId)).map((a) => (
             <AutomationCard
               key={a.id}
               automation={a}
+              brandLabel={
+                multiBrand && brandId === ALL_BRANDS ? labelFor(a.whatsapp_config_id) : null
+              }
               onToggle={(next) => toggleActive(a, next)}
               onEdit={() => router.push(`/automations/${a.id}/edit`)}
               onDuplicate={() => duplicate(a)}
@@ -270,6 +276,7 @@ function AutomationCard({
   onLogs,
   onDelete,
   t,
+  brandLabel,
 }: {
   automation: Automation
   onToggle: (next: boolean) => void
@@ -278,6 +285,7 @@ function AutomationCard({
   onLogs: () => void
   onDelete: () => void
   t: ReturnType<typeof useTranslations>
+  brandLabel?: string | null
 }) {
   const tTriggers = useTranslations("Automations.builder.triggers")
   const tRelative = useTranslations("Automations.relative")
@@ -304,6 +312,11 @@ function AutomationCard({
             <span className="truncate text-sm font-semibold text-foreground">
               {automation.name}
             </span>
+            {brandLabel && (
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                {brandLabel}
+              </span>
+            )}
             {automation.is_active && (
               <span className="relative flex h-2 w-2" aria-label={t("activeIndicator")}>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />

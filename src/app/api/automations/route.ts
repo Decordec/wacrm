@@ -4,6 +4,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { getTemplate } from '@/lib/automations/templates'
 import { insertSteps, type BuilderStepInput } from '@/lib/automations/steps-tree'
+import { resolveBrandIdInput } from '@/lib/whatsapp/brand-id'
 import {
   validateStepsForActivation,
   validateTriggerForActivation,
@@ -108,9 +109,15 @@ export async function POST(request: Request) {
   }
 
   const admin = supabaseAdmin()
+  // Brand (migration 063), validated against the account's numbers.
+  const brandId = await resolveBrandIdInput(admin, accountId, body)
+  if (brandId === false) {
+    return NextResponse.json({ error: t('common.invalidBrand') }, { status: 400 })
+  }
   const { data: automation, error: insertErr } = await admin
     .from('automations')
     .insert({
+      ...(brandId ? { whatsapp_config_id: brandId } : {}),
       user_id: user.id,
       account_id: accountId,
       name: effectiveName,
