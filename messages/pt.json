@@ -1912,6 +1912,43 @@
         "Marketing": "Marketing",
         "Utility": "Utilidade",
         "Authentication": "Autenticação"
+      },
+      "studio": {
+        "fromLibrary": "Biblioteca de modelos",
+        "writeWithAi": "Escrever com IA",
+        "duplicate": "Duplicar",
+        "searchPlaceholder": "Buscar modelos",
+        "allStatuses": "Todos os status",
+        "allCategories": "Todas as categorias",
+        "count": "{count} exibidos",
+        "countBrand": "{count} exibidos para {brand}",
+        "libraryTitle": "Comece com um modelo pronto",
+        "libraryDesc": "Escolha um para abrir no editor. Ajuste o texto, os links e a marca antes de enviar.",
+        "libraryHint": "Os links destes rascunhos são exemplos. Troque pelas suas páginas.",
+        "aiTitle": "Escrever um modelo com IA",
+        "aiDesc": "Descreva a mensagem e a IA cria um rascunho no editor para você revisar.",
+        "aiDescBrand": "Descreva a mensagem e a IA cria um rascunho para {brand} no editor para você revisar.",
+        "aiBrief": "Para que serve esta mensagem?",
+        "aiBriefPlaceholder": "ex.: 20% de desconto em tapetes neste fim de semana para clientes antigos, com botão para a promoção",
+        "aiHint": "Usa o provedor de IA de Configurações → IA. Nada vai para a Meta até você enviar.",
+        "aiGenerate": "Criar rascunho",
+        "aiWorking": "Criando…",
+        "aiNotConfigured": "Configure primeiro um provedor de IA em Configurações → IA.",
+        "aiFailed": "Não foi possível criar o modelo. Tente de novo.",
+        "preview": "Pré-visualização",
+        "previewEmpty": "Digite a mensagem para vê-la aqui.",
+        "starters": {
+          "order_confirmation": "Confirmação de pedido",
+          "shipping_update": "Pedido enviado",
+          "delivery_feedback": "Avaliação após a entrega",
+          "abandoned_cart": "Lembrete de carrinho",
+          "new_collection": "Lançamento de coleção",
+          "festive_offer": "Oferta festiva com código",
+          "back_in_stock": "De volta ao estoque",
+          "appointment_reminder": "Lembrete de visita",
+          "quote_followup": "Acompanhamento de orçamento",
+          "payment_reminder": "Lembrete de pagamento"
+        }
       }
     },
     "roles": {
@@ -3122,7 +3159,9 @@
       "alreadyExists": "Já existe um modelo chamado {name} ({language}) nesta conta. Edite ou reenvie esse modelo em vez de criar um novo.",
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
-      "syncFailed": "Falha ao sincronizar os modelos"
+      "syncFailed": "Falha ao sincronizar os modelos",
+      "aiBriefRequired": "Descreva para que serve a mensagem.",
+      "aiDraftUnusable": "Não foi possível transformar a resposta da IA em um modelo. Tente reformular."
     }
   },
   "MultiNumber": {

@@ -1912,6 +1912,43 @@
         "Marketing": "Marketing",
         "Utility": "Utility",
         "Authentication": "Authentication"
+      },
+      "studio": {
+        "fromLibrary": "Starter library",
+        "writeWithAi": "Write with AI",
+        "duplicate": "Duplicate",
+        "searchPlaceholder": "Search templates",
+        "allStatuses": "All statuses",
+        "allCategories": "All categories",
+        "count": "{count} shown",
+        "countBrand": "{count} shown for {brand}",
+        "libraryTitle": "Start from a ready-made template",
+        "libraryDesc": "Pick one to open it in the editor. Change the wording, links and brand before you submit it.",
+        "libraryHint": "Links in these drafts are placeholders. Replace them with your own pages.",
+        "aiTitle": "Write a template with AI",
+        "aiDesc": "Describe the message and AI drafts it in the editor for you to check.",
+        "aiDescBrand": "Describe the message and AI drafts it for {brand} in the editor for you to check.",
+        "aiBrief": "What is this message for?",
+        "aiBriefPlaceholder": "e.g. 20% off all rugs this weekend for returning customers, with a button to the sale page",
+        "aiHint": "Uses the AI provider set up in Settings → AI. Nothing is sent to Meta until you submit.",
+        "aiGenerate": "Draft it",
+        "aiWorking": "Drafting…",
+        "aiNotConfigured": "Set up an AI provider in Settings → AI first.",
+        "aiFailed": "Could not draft the template. Try again.",
+        "preview": "Preview",
+        "previewEmpty": "Start typing the message to see it here.",
+        "starters": {
+          "order_confirmation": "Order confirmation",
+          "shipping_update": "Shipping update",
+          "delivery_feedback": "Feedback after delivery",
+          "abandoned_cart": "Cart reminder",
+          "new_collection": "New collection launch",
+          "festive_offer": "Festive offer with code",
+          "back_in_stock": "Back in stock",
+          "appointment_reminder": "Visit reminder",
+          "quote_followup": "Quote follow-up",
+          "payment_reminder": "Payment reminder"
+        }
       }
     },
     "roles": {
@@ -3122,7 +3159,9 @@
       "alreadyExists": "A template named {name} ({language}) already exists in this account. Edit or resubmit that template instead of creating a new one.",
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
-      "syncFailed": "Failed to sync templates"
+      "syncFailed": "Failed to sync templates",
+      "aiBriefRequired": "Describe what the message is for.",
+      "aiDraftUnusable": "The AI reply could not be turned into a template. Try rewording the brief."
     }
   },
   "MultiNumber": {
