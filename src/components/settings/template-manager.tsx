@@ -13,7 +13,22 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  CopyPlus,
+  LibraryBig,
+  Sparkles,
+  Search,
 } from 'lucide-react';
+import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
+import {
+  AiDraftDialog,
+  StarterLibraryDialog,
+  TemplatePreview,
+} from './template-studio';
+import {
+  copyName,
+  filterTemplates,
+  type TemplateDraft,
+} from '@/lib/templates/studio';
 import { createClient } from '@/lib/supabase/client';
 import {
   uploadAccountMedia,
@@ -56,6 +71,7 @@ import type {
   TemplateSampleValues,
 } from '@/types';
 import { templateStatusConfig } from '@/lib/template-status';
+import type { MessageTemplateStatus } from '@/types';
 import {
   extractVariableIndices,
   TEMPLATE_LIMITS,
@@ -154,6 +170,14 @@ export function TemplateManager() {
   const [templateNumberId, setTemplateNumberId] = useState<string | null>(null);
   // waba_id -> brand label, to show which brand each template belongs to.
   const [wabaLabels, setWabaLabels] = useState<Record<string, string>>({});
+  // whatsapp_config id -> waba_id, so the header brand can filter the list.
+  const [configWaba, setConfigWaba] = useState<Record<string, string>>({});
+  const { brandId, brand } = useBrand();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const editingTemplate = templates.find((template) => template.id === editingId);
   const categoryLocked =
@@ -211,13 +235,16 @@ export function TemplateManager() {
     (async () => {
       const { data } = await createClient()
         .from('whatsapp_config')
-        .select('waba_id, label, phone_number_id');
+        .select('id, waba_id, label, phone_number_id');
       if (cancelled || !data || data.length < 2) return;
       const map: Record<string, string> = {};
-      for (const row of data as { waba_id: string | null; label: string | null; phone_number_id: string }[]) {
+      const byConfig: Record<string, string> = {};
+      for (const row of data as { id: string; waba_id: string | null; label: string | null; phone_number_id: string }[]) {
         if (row.waba_id && !map[row.waba_id]) map[row.waba_id] = row.label || row.phone_number_id;
+        if (row.waba_id) byConfig[row.id] = row.waba_id;
       }
       setWabaLabels(map);
+      setConfigWaba(byConfig);
     })();
     return () => {
       cancelled = true;
@@ -288,6 +315,62 @@ export function TemplateManager() {
     setForm(emptyForm);
     setDialogOpen(true);
   }
+
+  // Names already used in the WABA the new template will land in.
+  function takenNames(): string[] {
+    const waba = templateNumberId
+      ? configWaba[templateNumberId]
+      : brandId !== ALL_BRANDS
+        ? configWaba[brandId]
+        : undefined;
+    return templates
+      .filter((tpl) => !waba || !tpl.waba_id || tpl.waba_id === waba)
+      .map((tpl) => tpl.name);
+  }
+
+  // Open the editor pre-filled from a starter or an AI draft.
+  function openDraft(draft: TemplateDraft, language?: string) {
+    setEditingId(null);
+    setForm({
+      ...emptyForm,
+      name: copyName(draft.name, takenNames(), true),
+      category: draft.category,
+      language: language || emptyForm.language,
+      body_text: draft.body_text,
+      body_samples: draft.body_samples,
+      footer_text: draft.footer_text,
+      buttons: draft.buttons.map((b) => ({ ...b })),
+    });
+    setDialogOpen(true);
+  }
+
+  // Copy an existing template into a new one; pick the brand in the
+  // editor to copy it to another number's WABA.
+  function openDuplicate(template: MessageTemplate) {
+    setEditingId(null);
+    setForm({
+      name: copyName(template.name, templates.map((tpl) => tpl.name)),
+      category: template.category === 'Authentication' ? 'Marketing' : template.category,
+      language: template.language || 'en_US',
+      header_format: (template.header_type ?? 'none') as HeaderFormat,
+      header_content: template.header_content ?? '',
+      header_media_url: template.header_media_url ?? '',
+      header_sample: template.sample_values?.header?.[0] ?? '',
+      body_text: template.body_text,
+      body_samples: template.sample_values?.body ?? [],
+      footer_text: template.footer_text ?? '',
+      buttons: (template.buttons ?? []).map((b) => ({ ...b })),
+    });
+    setDialogOpen(true);
+  }
+
+  const brandWaba = brandId !== ALL_BRANDS ? configWaba[brandId] ?? null : null;
+  const shownTemplates = filterTemplates(templates, {
+    search,
+    status: statusFilter,
+    category: categoryFilter,
+    wabaId: brandWaba,
+  });
 
   async function handleSubmit() {
     // AUTHENTICATION is blocked by the persistent banner + disabled
@@ -559,6 +642,14 @@ export function TemplateManager() {
               <RefreshCw className={`size-4 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? t('syncing') : t('syncFromMeta')}
             </Button>
+            <Button variant="outline" onClick={() => setLibraryOpen(true)}>
+              <LibraryBig className="size-4" />
+              {t('studio.fromLibrary')}
+            </Button>
+            <Button variant="outline" onClick={() => setAiOpen(true)}>
+              <Sparkles className="size-4" />
+              {t('studio.writeWithAi')}
+            </Button>
             <Button onClick={openCreate}>
               <Plus className="size-4" />
               {t('newTemplate')}
@@ -566,6 +657,59 @@ export function TemplateManager() {
           </div>
         }
       />
+
+      {templates.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('studio.searchPlaceholder')}
+              className="pl-8 bg-muted border-border"
+            />
+          </div>
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? 'all')}>
+            <SelectTrigger className="w-[150px] bg-muted border-border">
+              <SelectValue>
+                {(v: string) =>
+                  v === 'all'
+                    ? t('studio.allStatuses')
+                    : templateStatusConfig[v as MessageTemplateStatus]?.label ?? v
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('studio.allStatuses')}</SelectItem>
+              {(Object.keys(templateStatusConfig) as MessageTemplateStatus[]).map((key) => (
+                <SelectItem key={key} value={key}>
+                  {templateStatusConfig[key].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v ?? 'all')}>
+            <SelectTrigger className="w-[150px] bg-muted border-border">
+              <SelectValue>
+                {(v: string) => (v === 'all' ? t('studio.allCategories') : categoryLabel(v))}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('studio.allCategories')}</SelectItem>
+              {CATEGORIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {categoryLabel(c)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-xs text-muted-foreground">
+            {brand
+              ? t('studio.countBrand', { count: shownTemplates.length, brand: brand.label })
+              : t('studio.count', { count: shownTemplates.length })}
+          </span>
+        </div>
+      )}
 
       {templates.length === 0 ? (
         <Card>
@@ -578,7 +722,7 @@ export function TemplateManager() {
         </Card>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
-          {templates.map((template) => {
+          {shownTemplates.map((template) => {
             const statusKey = template.status || 'DRAFT';
             const status = templateStatusConfig[statusKey];
             return (
@@ -664,6 +808,16 @@ export function TemplateManager() {
                         {t('resubmit')}
                       </Button>
                     )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openDuplicate(template)}
+                      title={t('studio.duplicate')}
+                      aria-label={t('studio.duplicate')}
+                      className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 w-8"
+                    >
+                      <CopyPlus className="size-4" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -1127,6 +1281,16 @@ export function TemplateManager() {
                 </div>
               )}
             </div>
+            <TemplatePreview
+              headerFormat={form.header_format}
+              headerText={form.header_content}
+              headerSample={form.header_sample}
+              headerMediaUrl={form.header_media_url}
+              body={form.body_text}
+              bodySamples={form.body_samples}
+              footer={form.footer_text}
+              buttons={form.buttons}
+            />
           </div>
 
           <DialogFooter className="bg-popover border-border">
@@ -1201,6 +1365,17 @@ export function TemplateManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <StarterLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        onPick={(draft) => openDraft(draft)}
+      />
+      <AiDraftDialog
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        onDraft={openDraft}
+        brandLabel={brand?.label ?? null}
+      />
     </section>
   );
 }

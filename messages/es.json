@@ -1912,6 +1912,43 @@
         "Marketing": "Marketing",
         "Utility": "Utilidad",
         "Authentication": "Autenticación"
+      },
+      "studio": {
+        "fromLibrary": "Biblioteca de plantillas",
+        "writeWithAi": "Escribir con IA",
+        "duplicate": "Duplicar",
+        "searchPlaceholder": "Buscar plantillas",
+        "allStatuses": "Todos los estados",
+        "allCategories": "Todas las categorías",
+        "count": "{count} mostradas",
+        "countBrand": "{count} mostradas para {brand}",
+        "libraryTitle": "Empieza con una plantilla lista",
+        "libraryDesc": "Elige una para abrirla en el editor. Cambia el texto, los enlaces y la marca antes de enviarla.",
+        "libraryHint": "Los enlaces de estos borradores son de ejemplo. Sustitúyelos por tus páginas.",
+        "aiTitle": "Escribir una plantilla con IA",
+        "aiDesc": "Describe el mensaje y la IA lo redacta en el editor para que lo revises.",
+        "aiDescBrand": "Describe el mensaje y la IA lo redacta para {brand} en el editor para que lo revises.",
+        "aiBrief": "¿Para qué es este mensaje?",
+        "aiBriefPlaceholder": "p. ej. 20% de descuento en alfombras este fin de semana para clientes habituales, con un botón a la oferta",
+        "aiHint": "Usa el proveedor de IA de Ajustes → IA. No se envía nada a Meta hasta que lo envíes.",
+        "aiGenerate": "Redactar",
+        "aiWorking": "Redactando…",
+        "aiNotConfigured": "Primero configura un proveedor de IA en Ajustes → IA.",
+        "aiFailed": "No se pudo redactar la plantilla. Inténtalo de nuevo.",
+        "preview": "Vista previa",
+        "previewEmpty": "Escribe el mensaje para verlo aquí.",
+        "starters": {
+          "order_confirmation": "Confirmación de pedido",
+          "shipping_update": "Pedido enviado",
+          "delivery_feedback": "Opinión tras la entrega",
+          "abandoned_cart": "Recordatorio de carrito",
+          "new_collection": "Lanzamiento de colección",
+          "festive_offer": "Oferta festiva con código",
+          "back_in_stock": "De nuevo en stock",
+          "appointment_reminder": "Recordatorio de visita",
+          "quote_followup": "Seguimiento de presupuesto",
+          "payment_reminder": "Recordatorio de pago"
+        }
       }
     },
     "roles": {
@@ -3122,7 +3159,9 @@
       "alreadyExists": "Ya existe una plantilla llamada {name} ({language}) en esta cuenta. Edita o vuelve a enviar esa plantilla en lugar de crear una nueva.",
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
-      "syncFailed": "Error al sincronizar las plantillas"
+      "syncFailed": "Error al sincronizar las plantillas",
+      "aiBriefRequired": "Describe para qué es el mensaje.",
+      "aiDraftUnusable": "No se pudo convertir la respuesta de la IA en una plantilla. Prueba a reformular."
     }
   },
   "MultiNumber": {
