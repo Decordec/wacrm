@@ -54,6 +54,12 @@ interface BroadcastPayload {
   headerMediaUrl?: string;
   /** Connected number to send from (migration 061); default number if unset. */
   whatsappConfigId?: string | null;
+  /**
+   * ISO time to send at. When set, the broadcast and its recipients are
+   * saved as `scheduled` and nothing is sent from this tab; the
+   * scheduler cron delivers it when due.
+   */
+  scheduledAt?: string | null;
 }
 
 export type BroadcastSendInterruption = 'lease_lost' | 'lease_error';
@@ -61,6 +67,8 @@ export type BroadcastSendInterruption = 'lease_lost' | 'lease_error';
 export interface BroadcastSendOutcome {
   broadcastId: string;
   interruption: BroadcastSendInterruption | null;
+  /** True when the broadcast was saved for later instead of sent. */
+  scheduled?: boolean;
 }
 
 interface UseBroadcastSendingReturn {
@@ -364,8 +372,13 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             // Saved segment / retarget source, for the record (064).
             ...(payload.audience.segmentId ? { segmentId: payload.audience.segmentId } : {}),
             ...(payload.audience.retarget ? { retarget: payload.audience.retarget } : {}),
+            // Media header for a scheduled send, which runs server-side.
+            ...(payload.scheduledAt && payload.headerMediaUrl?.trim()
+              ? { headerMediaUrl: payload.headerMediaUrl.trim() }
+              : {}),
           },
-          status: 'sending',
+          status: payload.scheduledAt ? 'scheduled' : 'sending',
+          ...(payload.scheduledAt ? { scheduled_at: payload.scheduledAt } : {}),
           total_recipients: contacts.length,
           sent_count: 0,
           delivered_count: 0,
@@ -440,6 +453,12 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             }),
           );
         }
+      }
+
+      // Scheduled: everything the scheduler needs is saved. Stop here.
+      if (payload.scheduledAt) {
+        setProgress(100);
+        return { broadcastId: broadcast.id, interruption: null, scheduled: true };
       }
 
       // ── Step 4: Fetch recipients back (joined contact) ────────────

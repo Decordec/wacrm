@@ -82,11 +82,11 @@ export default function NewBroadcastPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleSend() {
+  async function handleSend(scheduledAt?: string) {
     if (!template) return;
 
     try {
-      const { broadcastId, interruption } = await createAndSendBroadcast({
+      const { broadcastId, interruption, scheduled } = await createAndSendBroadcast({
         name,
         template,
         audience: {
@@ -103,7 +103,9 @@ export default function NewBroadcastPage() {
         variables,
         headerMediaUrl,
         whatsappConfigId,
+        scheduledAt: scheduledAt ?? null,
       });
+      if (scheduled) toast.success(t('toastScheduled'));
       if (interruption === 'lease_lost') toast.warning(t('toastSendTakenOver'));
       if (interruption === 'lease_error') toast.error(t('toastSendInterrupted'));
       router.push(`/broadcasts/${broadcastId}`);

@@ -1056,7 +1056,13 @@
       "toastResumeStartedCapped": "Enviando a {count} destinatarios en segundo plano. Otros {remaining} necesitarán otra ejecución.",
       "toastResumeFailed": "No se pudo reanudar: {error}",
       "unknownError": "Error desconocido",
-      "unknownContact": "Desconocido"
+      "unknownContact": "Desconocido",
+      "scheduledFor": "Programada para {when}",
+      "scheduledHint": "La recibirán {count} destinatarios. Elimina la difusión para cancelarla.",
+      "reschedule": "Cambiar hora",
+      "rescheduled": "Hora actualizada.",
+      "rescheduleFailed": "No se pudo cambiar la hora.",
+      "sendNowScheduled": "Enviar ahora"
     },
     "new": {
       "title": "Nueva difusión",
@@ -1075,7 +1081,8 @@
       "broadcastFailed": "Falló la difusión",
       "toastSendTakenOver": "Otro envío tomó el control de esta difusión, así que esta pestaña dejó de enviar. Abre la difusión para seguir su progreso.",
       "toastSendInterrupted": "El envío se detuvo porque se perdió la conexión con el servidor. Abre la difusión y usa Reanudar envío para enviar a los destinatarios restantes. El botón aparece en un máximo de 5 minutos.",
-      "retargetDefaultName": "Seguimiento: {name}"
+      "retargetDefaultName": "Seguimiento: {name}",
+      "toastScheduled": "Difusión programada."
     },
     "wizard": {
       "next": "Siguiente",
@@ -1189,7 +1196,14 @@
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar difusión",
-        "confirmDesc": "Estás a punto de enviar esta difusión a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} con la plantilla <b>{template}</b>. Esta acción no se puede deshacer."
+        "confirmDesc": "Estás a punto de enviar esta difusión a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} con la plantilla <b>{template}</b>. Esta acción no se puede deshacer.",
+        "whenTitle": "Cuándo enviar",
+        "whenNow": "Enviar ahora",
+        "whenLater": "Programar",
+        "whenHint": "Usa la zona horaria de tu ordenador. La audiencia se fija ahora; los contactos añadidos después no se incluyen.",
+        "whenTooSoon": "Elige una hora al menos 2 minutos después de ahora y dentro de 60 días.",
+        "schedule": "Programar",
+        "confirmScheduleDesc": "Se enviará la plantilla {template} a {count} contactos el {when}. Puedes cambiar la hora o enviarla antes desde la página de la difusión."
       }
     },
     "sending": {
@@ -2218,6 +2232,15 @@
           "RESTAURANT": "Restaurante",
           "TRAVEL": "Viajes y transporte"
         }
+      },
+      "autoResolve": {
+        "title": "Cerrar conversaciones inactivas",
+        "off": "Desactivado",
+        "hours": "Tras {count, plural, one {# hora} other {# horas}}",
+        "days": "Tras {count, plural, one {# día} other {# días}}",
+        "saved": "Guardado.",
+        "saveFailed": "No se pudo guardar.",
+        "needsMigration": "Ejecuta antes la migración 065"
       }
     },
     "sections": {

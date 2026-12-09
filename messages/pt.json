@@ -1056,7 +1056,13 @@
       "toastResumeStartedCapped": "Enviando para {count} destinatários em segundo plano. Outros {remaining} precisarão de mais uma execução.",
       "toastResumeFailed": "Não foi possível retomar: {error}",
       "unknownError": "Erro desconhecido",
-      "unknownContact": "Desconhecido"
+      "unknownContact": "Desconhecido",
+      "scheduledFor": "Agendada para {when}",
+      "scheduledHint": "{count} destinatários vão receber nesse horário. Exclua a transmissão para cancelar.",
+      "reschedule": "Mudar horário",
+      "rescheduled": "Horário atualizado.",
+      "rescheduleFailed": "Não foi possível mudar o horário.",
+      "sendNowScheduled": "Enviar agora"
     },
     "new": {
       "title": "Novo disparo",
@@ -1075,7 +1081,8 @@
       "broadcastFailed": "Falha no disparo",
       "toastSendTakenOver": "Outro envio assumiu esta transmissão, então esta aba parou de enviar. Abra a transmissão para acompanhar o progresso.",
       "toastSendInterrupted": "O envio parou porque a conexão com o servidor caiu. Abra a transmissão e use Retomar envio para enviar aos destinatários restantes. O botão aparece em até 5 minutos.",
-      "retargetDefaultName": "Acompanhamento: {name}"
+      "retargetDefaultName": "Acompanhamento: {name}",
+      "toastScheduled": "Transmissão agendada."
     },
     "wizard": {
       "next": "Avançar",
@@ -1189,7 +1196,14 @@
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar disparo",
-        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita."
+        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita.",
+        "whenTitle": "Quando enviar",
+        "whenNow": "Enviar agora",
+        "whenLater": "Agendar",
+        "whenHint": "Usa o fuso horário do seu computador. O público é definido agora; contatos adicionados depois não entram.",
+        "whenTooSoon": "Escolha um horário pelo menos 2 minutos a partir de agora e em até 60 dias.",
+        "schedule": "Agendar",
+        "confirmScheduleDesc": "O modelo {template} será enviado para {count} contatos em {when}. Você pode mudar o horário ou enviar antes na página da transmissão."
       }
     },
     "sending": {
@@ -2218,6 +2232,15 @@
           "RESTAURANT": "Restaurante",
           "TRAVEL": "Viagens e transporte"
         }
+      },
+      "autoResolve": {
+        "title": "Fechar conversas paradas",
+        "off": "Desligado",
+        "hours": "Após {count, plural, one {# hora} other {# horas}}",
+        "days": "Após {count, plural, one {# dia} other {# dias}}",
+        "saved": "Salvo.",
+        "saveFailed": "Não foi possível salvar.",
+        "needsMigration": "Rode a migração 065 primeiro"
       }
     },
     "sections": {

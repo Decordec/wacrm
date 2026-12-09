@@ -1056,7 +1056,13 @@
       "toastResumeStartedCapped": "Sending {count} recipients in the background. {remaining} more will need another run.",
       "toastResumeFailed": "Could not resume: {error}",
       "unknownError": "Unknown error",
-      "unknownContact": "Unknown"
+      "unknownContact": "Unknown",
+      "scheduledFor": "Scheduled for {when}",
+      "scheduledHint": "{count} recipients will get it then. Delete the broadcast to cancel.",
+      "reschedule": "Change time",
+      "rescheduled": "Time updated.",
+      "rescheduleFailed": "Could not change the time.",
+      "sendNowScheduled": "Send now"
     },
     "new": {
       "title": "New Broadcast",
@@ -1075,7 +1081,8 @@
       "broadcastFailed": "Broadcast failed",
       "toastSendTakenOver": "Another delivery took over this broadcast, so this tab stopped sending. Open the broadcast to follow its progress.",
       "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes.",
-      "retargetDefaultName": "Follow-up: {name}"
+      "retargetDefaultName": "Follow-up: {name}",
+      "toastScheduled": "Broadcast scheduled."
     },
     "wizard": {
       "next": "Next",
@@ -1189,7 +1196,14 @@
         "estimatedReach": "Estimated Reach",
         "language": "Language",
         "confirmTitle": "Confirm Broadcast",
-        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone."
+        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone.",
+        "whenTitle": "When to send",
+        "whenNow": "Send now",
+        "whenLater": "Schedule for later",
+        "whenHint": "Uses your computer's time zone. The audience is fixed now; contacts added later are not included.",
+        "whenTooSoon": "Pick a time at least 2 minutes from now and within 60 days.",
+        "schedule": "Schedule",
+        "confirmScheduleDesc": "This will send the {template} template to {count} contacts at {when}. You can change the time or send it early from the broadcast page."
       }
     },
     "sending": {
@@ -2218,6 +2232,15 @@
           "RESTAURANT": "Restaurant",
           "TRAVEL": "Travel and transportation"
         }
+      },
+      "autoResolve": {
+        "title": "Auto-close quiet conversations",
+        "off": "Off",
+        "hours": "After {count, plural, one {# hour} other {# hours}}",
+        "days": "After {count, plural, one {# day} other {# days}}",
+        "saved": "Saved.",
+        "saveFailed": "Could not save.",
+        "needsMigration": "Run migration 065 first"
       }
     },
     "sections": {
