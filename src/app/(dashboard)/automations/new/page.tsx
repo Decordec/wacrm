@@ -26,6 +26,9 @@ export default function NewAutomationPage() {
 function NewAutomationPageInner() {
   const params = useSearchParams()
   const template = params.get("template") as TemplateSlug | null
+  // ?brand=<whatsapp_config id>: start the automation on that brand
+  // (Settings → WhatsApp → a number's "welcome / away" shortcuts).
+  const brandParam = params.get("brand")
 
   const initial: BuilderInitial = useMemo(() => {
     if (template && AUTOMATION_TEMPLATES[template]) {
@@ -49,6 +52,7 @@ function NewAutomationPageInner() {
         trigger_config: t.trigger_config as Record<string, unknown>,
         is_active: false,
         steps,
+        ...(brandParam ? { whatsapp_config_id: brandParam } : {}),
       }
     }
     return {
@@ -58,8 +62,9 @@ function NewAutomationPageInner() {
       trigger_config: {},
       is_active: false,
       steps: [],
+      ...(brandParam ? { whatsapp_config_id: brandParam } : {}),
     }
-  }, [template])
+  }, [template, brandParam])
 
   return <AutomationBuilder initial={initial} />
 }
