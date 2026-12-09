@@ -378,7 +378,7 @@
       "whatsappNotConnected": "WhatsApp® no está conectado. Ve a Configuración para conectar tu cuenta."
     },
     "conversationList": {
-      "searchPlaceholder": "Buscar conversaciones...",
+      "searchPlaceholder": "Buscar nombres, teléfonos o mensajes…",
       "filterAll": "Todas",
       "filterUnread": "Sin leer",
       "filterWaiting": "Esperan respuesta",
@@ -818,6 +818,39 @@
       "toastRenameFailed": "No se pudo renombrar el campo.",
       "toastDeleteFailed": "No se pudo eliminar el campo.",
       "toastDeleted": "\"{name}\" eliminado."
+    },
+    "timeline": {
+      "empty": "Aún no hay actividad.",
+      "created": "Añadido como contacto",
+      "conversation": "Conversación iniciada",
+      "conversationBrand": "Conversación iniciada en {brand}",
+      "broadcast": "Difusión: {name}",
+      "deal": "Negocio: {title}",
+      "note": "Nota añadida",
+      "optOut": "Se dio de baja",
+      "optOutBrand": "Se dio de baja de {brand}",
+      "optOutKeyword": "Envió {keyword}",
+      "optOutManual": "Marcado por el equipo",
+      "recipientStatus": {
+        "pending": "En cola",
+        "sent": "Enviado",
+        "delivered": "Entregado",
+        "read": "Leído",
+        "replied": "Respondió",
+        "failed": "Falló"
+      },
+      "conversationStatus": {
+        "open": "Abierta",
+        "pending": "Pendiente",
+        "closed": "Cerrada"
+      },
+      "sources": {
+        "whatsapp": "Escribió por WhatsApp",
+        "import": "Importado",
+        "manual": "Añadido a mano",
+        "api": "Añadido por la API",
+        "broadcast_csv": "De un CSV de difusión"
+      }
     }
   },
   "Pipelines": {
@@ -2136,6 +2169,55 @@
         "welcome": "Mensaje de bienvenida",
         "away": "Mensaje de ausencia (fuera de horario)",
         "autoMessagesHint": "Abren una automatización ya asignada a {brand}, así solo responde a los chats de este número."
+      },
+      "profile": {
+        "title": "Perfil de WhatsApp",
+        "loading": "Cargando perfil…",
+        "loadFailed": "No se pudo cargar el perfil desde Meta. Comprueba que el número esté conectado.",
+        "changePhoto": "Cambiar foto",
+        "photoHint": "JPG o PNG, cuadrada, hasta 5 MB.",
+        "about": "Info",
+        "description": "Descripción",
+        "address": "Dirección",
+        "email": "Correo",
+        "website": "Sitio web",
+        "website2": "Segundo sitio web",
+        "category": "Categoría del negocio",
+        "save": "Guardar perfil",
+        "saved": "Perfil guardado. Los clientes lo verán en unos minutos.",
+        "photoSaved": "Foto de perfil actualizada.",
+        "errors": {
+          "aboutRequired": "Añade una línea de Info.",
+          "tooLong": "Uno de los campos es demasiado largo.",
+          "emailInvalid": "Introduce un correo válido.",
+          "websiteInvalid": "Los sitios web deben empezar por http:// o https:// (dos como máximo).",
+          "verticalInvalid": "Elige una categoría.",
+          "photo_required": "Elige una foto.",
+          "photo_type": "Usa una foto JPG o PNG.",
+          "photo_size": "La foto debe pesar 5 MB o menos.",
+          "app_id_missing": "Para subir la foto el servidor necesita META_APP_ID.",
+          "not_found": "Número no encontrado.",
+          "meta_failed": "Meta no aceptó el cambio. Inténtalo de nuevo."
+        },
+        "verticals": {
+          "OTHER": "Otro",
+          "RETAIL": "Compras y comercio",
+          "APPAREL": "Ropa",
+          "BEAUTY": "Belleza, spa y salón",
+          "AUTO": "Automoción",
+          "EDU": "Educación",
+          "ENTERTAIN": "Entretenimiento",
+          "EVENT_PLAN": "Organización de eventos",
+          "FINANCE": "Finanzas y banca",
+          "GROCERY": "Alimentación",
+          "GOVT": "Servicio público",
+          "HOTEL": "Hotel y alojamiento",
+          "HEALTH": "Salud",
+          "NONPROFIT": "Sin ánimo de lucro",
+          "PROF_SERVICES": "Servicios profesionales",
+          "RESTAURANT": "Restaurante",
+          "TRAVEL": "Viajes y transporte"
+        }
       }
     },
     "sections": {

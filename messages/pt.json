@@ -378,7 +378,7 @@
       "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta."
     },
     "conversationList": {
-      "searchPlaceholder": "Buscar conversas...",
+      "searchPlaceholder": "Buscar nomes, telefones ou mensagens…",
       "filterAll": "Todas",
       "filterUnread": "Não lidas",
       "filterWaiting": "Aguardando resposta",
@@ -818,6 +818,39 @@
       "toastRenameFailed": "Não foi possível renomear o campo.",
       "toastDeleteFailed": "Não foi possível excluir o campo.",
       "toastDeleted": "\"{name}\" excluído."
+    },
+    "timeline": {
+      "empty": "Nenhuma atividade ainda.",
+      "created": "Adicionado como contato",
+      "conversation": "Conversa iniciada",
+      "conversationBrand": "Conversa iniciada em {brand}",
+      "broadcast": "Transmissão: {name}",
+      "deal": "Negócio: {title}",
+      "note": "Nota adicionada",
+      "optOut": "Descadastrou-se",
+      "optOutBrand": "Descadastrou-se de {brand}",
+      "optOutKeyword": "Enviou {keyword}",
+      "optOutManual": "Marcado pela equipe",
+      "recipientStatus": {
+        "pending": "Na fila",
+        "sent": "Enviado",
+        "delivered": "Entregue",
+        "read": "Lido",
+        "replied": "Respondeu",
+        "failed": "Falhou"
+      },
+      "conversationStatus": {
+        "open": "Aberta",
+        "pending": "Pendente",
+        "closed": "Fechada"
+      },
+      "sources": {
+        "whatsapp": "Escreveu no WhatsApp",
+        "import": "Importado",
+        "manual": "Adicionado manualmente",
+        "api": "Adicionado pela API",
+        "broadcast_csv": "De um CSV de transmissão"
+      }
     }
   },
   "Pipelines": {
@@ -2136,6 +2169,55 @@
         "welcome": "Mensagem de boas-vindas",
         "away": "Mensagem de ausência (fora do horário)",
         "autoMessagesHint": "Abrem uma automação já definida para {brand}, então ela só responde aos chats deste número."
+      },
+      "profile": {
+        "title": "Perfil do WhatsApp",
+        "loading": "Carregando perfil…",
+        "loadFailed": "Não foi possível carregar o perfil na Meta. Verifique se o número está conectado.",
+        "changePhoto": "Trocar foto",
+        "photoHint": "JPG ou PNG, quadrada, até 5 MB.",
+        "about": "Recado",
+        "description": "Descrição",
+        "address": "Endereço",
+        "email": "E-mail",
+        "website": "Site",
+        "website2": "Segundo site",
+        "category": "Categoria do negócio",
+        "save": "Salvar perfil",
+        "saved": "Perfil salvo. Os clientes verão em alguns minutos.",
+        "photoSaved": "Foto do perfil atualizada.",
+        "errors": {
+          "aboutRequired": "Adicione um recado.",
+          "tooLong": "Um dos campos está longo demais.",
+          "emailInvalid": "Informe um e-mail válido.",
+          "websiteInvalid": "Os sites devem começar com http:// ou https:// (no máximo dois).",
+          "verticalInvalid": "Escolha uma categoria.",
+          "photo_required": "Escolha uma foto.",
+          "photo_type": "Use uma foto JPG ou PNG.",
+          "photo_size": "A foto deve ter até 5 MB.",
+          "app_id_missing": "O envio de foto precisa de META_APP_ID no servidor.",
+          "not_found": "Número não encontrado.",
+          "meta_failed": "A Meta não aceitou a alteração. Tente de novo."
+        },
+        "verticals": {
+          "OTHER": "Outro",
+          "RETAIL": "Compras e varejo",
+          "APPAREL": "Roupas",
+          "BEAUTY": "Beleza, spa e salão",
+          "AUTO": "Automotivo",
+          "EDU": "Educação",
+          "ENTERTAIN": "Entretenimento",
+          "EVENT_PLAN": "Eventos",
+          "FINANCE": "Finanças e bancos",
+          "GROCERY": "Alimentos e mercado",
+          "GOVT": "Serviço público",
+          "HOTEL": "Hotel e hospedagem",
+          "HEALTH": "Saúde",
+          "NONPROFIT": "Sem fins lucrativos",
+          "PROF_SERVICES": "Serviços profissionais",
+          "RESTAURANT": "Restaurante",
+          "TRAVEL": "Viagens e transporte"
+        }
       }
     },
     "sections": {
