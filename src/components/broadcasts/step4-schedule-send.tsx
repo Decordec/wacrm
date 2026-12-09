@@ -15,7 +15,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Send, Loader2, Users, Save } from 'lucide-react';
+import { ArrowLeft, Send, Loader2, Users, Save, CalendarClock } from 'lucide-react';
+import { localInputToIso, minScheduleInput } from '@/lib/broadcasts/schedule-time';
 import { useTranslations } from 'next-intl';
 
 interface Step4Props {
@@ -23,7 +24,8 @@ interface Step4Props {
   onNameChange: (name: string) => void;
   template: MessageTemplate;
   audience: AudienceConfig;
-  onSend: () => void;
+  /** Send now (no argument) or schedule for an ISO time. */
+  onSend: (scheduledAt?: string) => void;
   onSaveDraft?: () => void;
   onBack: () => void;
   isProcessing: boolean;
@@ -46,6 +48,10 @@ export function Step4ScheduleSend({
   const [showConfirm, setShowConfirm] = useState(false);
   const [estimatedReach, setEstimatedReach] = useState<number>(0);
   const [loadingReach, setLoadingReach] = useState(true);
+  const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [laterInput, setLaterInput] = useState('');
+  const scheduledIso = when === 'later' ? localInputToIso(laterInput) : null;
+  const scheduleInvalid = when === 'later' && !scheduledIso;
 
   useEffect(() => {
     async function calculateReach() {
@@ -127,6 +133,43 @@ export function Step4ScheduleSend({
         </div>
       </div>
 
+      {/* When */}
+      <div className="rounded-xl border border-border bg-card/50 p-4 space-y-3">
+        <p className="text-sm font-medium text-foreground">{t('scheduleSend.whenTitle')}</p>
+        <div className="flex flex-wrap gap-2">
+          {(['now', 'later'] as const).map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => setWhen(opt)}
+              className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+                when === opt
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              {opt === 'now' ? t('scheduleSend.whenNow') : t('scheduleSend.whenLater')}
+            </button>
+          ))}
+        </div>
+        {when === 'later' && (
+          <div className="space-y-1.5">
+            <Input
+              type="datetime-local"
+              value={laterInput}
+              min={minScheduleInput()}
+              onChange={(e) => setLaterInput(e.target.value)}
+              className="w-auto border-border bg-muted text-foreground"
+            />
+            <p className="text-xs text-muted-foreground">
+              {scheduleInvalid && laterInput
+                ? t('scheduleSend.whenTooSoon')
+                : t('scheduleSend.whenHint')}
+            </p>
+          </div>
+        )}
+      </div>
+
       {/* Processing overlay */}
       {isProcessing && (
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
@@ -174,19 +217,23 @@ export function Step4ScheduleSend({
           <DialogTrigger
             render={
               <Button
-                disabled={!name.trim() || isProcessing}
+                disabled={!name.trim() || isProcessing || scheduleInvalid}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               />
             }
           >
-            <Send className="h-4 w-4" />
-            {t('scheduleSend.sendNow')}
+            {when === 'later' ? <CalendarClock className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+            {when === 'later' ? t('scheduleSend.schedule') : t('scheduleSend.sendNow')}
           </DialogTrigger>
           <DialogContent className="border-border bg-popover sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="text-popover-foreground">{t('scheduleSend.confirmTitle')}</DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                {t.rich('scheduleSend.confirmDesc', {
+                {scheduledIso ? t('scheduleSend.confirmScheduleDesc', {
+                  count: estimatedReach,
+                  template: template.name,
+                  when: new Date(scheduledIso).toLocaleString(),
+                }) : t.rich('scheduleSend.confirmDesc', {
                   count: estimatedReach,
                   template: template.name,
                   b: (chunks) => (
@@ -206,12 +253,12 @@ export function Step4ScheduleSend({
               <Button
                 onClick={() => {
                   setShowConfirm(false);
-                  onSend();
+                  onSend(scheduledIso ?? undefined);
                 }}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <Send className="h-4 w-4" />
-                {t('scheduleSend.sendNow')}
+                {scheduledIso ? <CalendarClock className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+                {scheduledIso ? t('scheduleSend.schedule') : t('scheduleSend.sendNow')}
               </Button>
             </DialogFooter>
           </DialogContent>

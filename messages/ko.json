@@ -1056,7 +1056,13 @@
       "toastResumeStartedCapped": "{count}명에게 백그라운드로 발송 중입니다. 나머지 {remaining}명은 한 번 더 실행해야 합니다.",
       "toastResumeFailed": "이어서 발송할 수 없습니다: {error}",
       "unknownError": "알 수 없는 오류",
-      "unknownContact": "알 수 없음"
+      "unknownContact": "알 수 없음",
+      "scheduledFor": "{when} 발송 예약됨",
+      "scheduledHint": "그때 {count}명이 받게 됩니다. 취소하려면 브로드캐스트를 삭제하세요.",
+      "reschedule": "시간 변경",
+      "rescheduled": "시간을 바꿨습니다.",
+      "rescheduleFailed": "시간을 바꿀 수 없습니다.",
+      "sendNowScheduled": "지금 보내기"
     },
     "new": {
       "title": "새 브로드캐스트",
@@ -1075,7 +1081,8 @@
       "broadcastFailed": "브로드캐스트 실패",
       "toastSendTakenOver": "다른 전송 작업이 이 브로드캐스트를 넘겨받아 이 탭에서는 전송을 중단했습니다. 브로드캐스트를 열어 진행 상황을 확인하세요.",
       "toastSendInterrupted": "서버 연결이 끊겨 전송이 중단되었습니다. 브로드캐스트를 열고 이어서 발송을 눌러 남은 수신자에게 보내세요. 버튼은 5분 이내에 표시됩니다.",
-      "retargetDefaultName": "후속: {name}"
+      "retargetDefaultName": "후속: {name}",
+      "toastScheduled": "브로드캐스트를 예약했습니다."
     },
     "wizard": {
       "next": "다음",
@@ -1189,7 +1196,14 @@
         "estimatedReach": "예상 도달 수",
         "language": "언어",
         "confirmTitle": "브로드캐스트 확인",
-        "confirmDesc": "<b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>명에게 이 브로드캐스트를 보내려고 합니다. 이 작업은 되돌릴 수 없습니다."
+        "confirmDesc": "<b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>명에게 이 브로드캐스트를 보내려고 합니다. 이 작업은 되돌릴 수 없습니다.",
+        "whenTitle": "발송 시점",
+        "whenNow": "지금 보내기",
+        "whenLater": "예약하기",
+        "whenHint": "컴퓨터의 시간대를 사용합니다. 대상은 지금 확정되며 이후 추가된 연락처는 포함되지 않습니다.",
+        "whenTooSoon": "지금부터 2분 이후, 60일 이내의 시간을 고르세요.",
+        "schedule": "예약",
+        "confirmScheduleDesc": "{when}에 {template} 템플릿을 {count}명에게 보냅니다. 브로드캐스트 페이지에서 시간을 바꾸거나 먼저 보낼 수 있습니다."
       }
     },
     "sending": {
@@ -2218,6 +2232,15 @@
           "RESTAURANT": "레스토랑",
           "TRAVEL": "여행 및 교통"
         }
+      },
+      "autoResolve": {
+        "title": "조용한 대화 자동 종료",
+        "off": "끔",
+        "hours": "{count}시간 후",
+        "days": "{count}일 후",
+        "saved": "저장했습니다.",
+        "saveFailed": "저장할 수 없습니다.",
+        "needsMigration": "먼저 마이그레이션 065를 실행하세요"
       }
     },
     "sections": {

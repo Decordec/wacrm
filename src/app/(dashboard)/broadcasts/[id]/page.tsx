@@ -36,7 +36,10 @@ import {
   PlayCircle,
   RotateCcw,
   Repeat,
+  CalendarClock,
 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { localInputToIso, minScheduleInput, toLocalInput } from '@/lib/broadcasts/schedule-time';
 import { RETARGET_STATUSES } from '@/lib/segments';
 import { toast } from 'sonner';
 import {
@@ -167,6 +170,7 @@ export default function BroadcastDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deliveryInFlight, setDeliveryInFlight] = useState(false);
+  const [rescheduleInput, setRescheduleInput] = useState('');
   const [resumingScope, setResumingScope] = useState<
     'pending' | 'failed' | null
   >(null);
@@ -456,7 +460,62 @@ export default function BroadcastDetailPage() {
 
       {/* Resume / retry (issue #472). Only rendered when there is
           actually something outstanding. */}
-      {!deliveryInFlight && (pendingCount > 0 || retryableCount > 0) && (
+      {/* Scheduled: when it goes out, change the time, or send now. */}
+      {broadcast.status === 'scheduled' && broadcast.scheduled_at && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <div className="flex items-start gap-2 text-sm">
+            <CalendarClock className="mt-0.5 h-4 w-4 text-primary" />
+            <div>
+              <p className="font-medium text-foreground">
+                {t('scheduledFor', { when: new Date(broadcast.scheduled_at).toLocaleString() })}
+              </p>
+              <p className="mt-0.5 text-muted-foreground">{t('scheduledHint', { count: pendingCount })}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="datetime-local"
+              value={rescheduleInput || toLocalInput(new Date(broadcast.scheduled_at))}
+              min={minScheduleInput()}
+              onChange={(e) => setRescheduleInput(e.target.value)}
+              className="h-8 w-auto border-border bg-muted text-xs"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!rescheduleInput || !localInputToIso(rescheduleInput)}
+              onClick={async () => {
+                const iso = localInputToIso(rescheduleInput);
+                if (!iso) return;
+                const { error } = await createClient()
+                  .from('broadcasts')
+                  .update({ scheduled_at: iso })
+                  .eq('id', broadcastId)
+                  .eq('status', 'scheduled');
+                if (error) {
+                  toast.error(t('rescheduleFailed'));
+                  return;
+                }
+                toast.success(t('rescheduled'));
+                setRescheduleInput('');
+                await fetchData();
+              }}
+            >
+              {t('reschedule')}
+            </Button>
+            <Button size="sm" onClick={() => handleResume('pending')} disabled={resumingScope !== null}>
+              {resumingScope === 'pending' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              {t('sendNowScheduled')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!deliveryInFlight && broadcast.status !== 'scheduled' && (pendingCount > 0 || retryableCount > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
           <div className="text-sm">
             <p className="font-medium text-foreground">
