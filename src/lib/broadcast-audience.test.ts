@@ -42,6 +42,10 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           filters.push((row) => row[col] === value);
           return builder;
         },
+        gte(col: string, value: unknown) {
+          filters.push((row) => String(row[col] ?? '') >= String(value));
+          return builder;
+        },
         neq(col: string, value: unknown) {
           filters.push((row) => row[col] !== value);
           return builder;
@@ -417,5 +421,72 @@ describe('brand-scoped audiences', () => {
   it('keeps every contact when no brand is set', async () => {
     const { db } = cappedPostgrest(tables);
     expect(await countAudience(db, { type: 'all' })).toBe(6);
+  });
+});
+
+describe('segment, retarget and suppression audiences', () => {
+  const people: Row[] = contacts(6);
+  const ids = people.map((c) => c.id as string);
+  const tables = {
+    contacts: people.map((c, i) => ({ ...c, blocked: i === 5 })),
+    contact_tags: [
+      { id: 't1', contact_id: ids[0], tag_id: 'vip' },
+      { id: 't2', contact_id: ids[1], tag_id: 'vip' },
+      { id: 't3', contact_id: ids[2], tag_id: 'vip' },
+      { id: 't4', contact_id: ids[2], tag_id: 'spam' },
+      { id: 't5', contact_id: ids[5], tag_id: 'vip' },
+    ],
+    conversations: [
+      { id: 'v1', contact_id: ids[0], whatsapp_config_id: 'rmc', last_message_at: '2026-12-08T00:00:00Z' },
+      { id: 'v2', contact_id: ids[1], whatsapp_config_id: 'rmc', last_message_at: '2025-01-01T00:00:00Z' },
+    ],
+    contact_opt_outs: [{ id: 'o1', contact_id: ids[1], whatsapp_config_id: 'rmc' }],
+    broadcast_recipients: [
+      { id: 'r1', broadcast_id: 'b1', contact_id: ids[3], status: 'failed' },
+      { id: 'r2', broadcast_id: 'b1', contact_id: ids[4], status: 'read' },
+      { id: 'r3', broadcast_id: 'b2', contact_id: ids[0], status: 'failed' },
+    ],
+  };
+
+  it('segment: tags OR, excluded tags removed', async () => {
+    const { db } = cappedPostgrest(tables);
+    const audience: AudienceConfig = {
+      type: 'segment',
+      segment: { tagIds: ['vip'], excludeTagIds: ['spam'] },
+    };
+    const got = (await resolveAudienceContacts(db, audience, noCsv)).map((c) => c.id).sort();
+    expect(got).toEqual([ids[0], ids[1], ids[5]].sort());
+    expect(await countAudience(db, audience)).toBe(3);
+  });
+
+  it('segment: recent activity narrows to chats since the cutoff', async () => {
+    const { db } = cappedPostgrest(tables);
+    const got = await resolveAudienceContacts(
+      db,
+      { type: 'segment', segment: { tagIds: ['vip'], activeWithinDays: 3650 } },
+      noCsv,
+    );
+    expect(got.map((c) => c.id).sort()).toEqual([ids[0], ids[1]].sort());
+  });
+
+  it('retarget: only the chosen statuses of that broadcast', async () => {
+    const { db } = cappedPostgrest(tables);
+    const got = await resolveAudienceContacts(
+      db,
+      { type: 'retarget', retarget: { broadcastId: 'b1', statuses: ['failed'] } },
+      noCsv,
+    );
+    expect(got.map((c) => c.id)).toEqual([ids[3]]);
+  });
+
+  it('suppression: opted out of the sending number and blocked are left out', async () => {
+    const { db } = cappedPostgrest(tables);
+    const audience: AudienceConfig = {
+      type: 'tags',
+      tagIds: ['vip'],
+      suppressConfigId: 'rmc',
+    };
+    const got = (await resolveAudienceContacts(db, audience, noCsv)).map((c) => c.id).sort();
+    expect(got).toEqual([ids[0], ids[2]].sort());
   });
 });

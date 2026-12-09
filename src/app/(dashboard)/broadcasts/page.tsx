@@ -18,6 +18,8 @@ import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 import { getBroadcastStatus } from '@/lib/broadcast-status';
 import { useTranslations } from 'next-intl';
+import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
+import { CampaignReport } from '@/components/broadcasts/campaign-report';
 
 /**
  * Poll cadence while any broadcast is sending. Kept modest so we don't
@@ -68,6 +70,16 @@ export default function BroadcastsPage() {
   const [error, setError] = useState<string | null>(null);
   // whatsapp_config id -> brand label, shown when several numbers exist.
   const [brandLabels, setBrandLabels] = useState<Record<string, string>>({});
+  // Header brand: list and report show only that number's broadcasts.
+  const { brandId, brand } = useBrand();
+  const tBrand = useTranslations('Brand');
+  const shown = useMemo(
+    () =>
+      brandId === ALL_BRANDS
+        ? broadcasts
+        : broadcasts.filter((b) => b.whatsapp_config_id === brandId),
+    [broadcasts, brandId],
+  );
 
   // Used to kick off polling only while something is actively sending.
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -214,7 +226,15 @@ export default function BroadcastsPage() {
         </GatedButton>
       </div>
 
-      {broadcasts.length === 0 ? (
+      {broadcasts.length > 0 && (
+        <CampaignReport
+          broadcasts={shown}
+          brandLabel={(id) => (id ? brandLabels[id] ?? null : null)}
+          scopeLabel={brand ? brand.label : tBrand('allBrands')}
+        />
+      )}
+
+      {shown.length === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-border bg-card">
           <Radio className="mb-3 h-10 w-10 text-muted-foreground" />
           <p className="text-sm font-medium text-foreground">{t('noBroadcastsYet')}</p>
@@ -248,7 +268,7 @@ export default function BroadcastsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {broadcasts.map((broadcast) => {
+              {shown.map((broadcast) => {
                 const status = getBroadcastStatus(broadcast.status);
                 return (
                   <TableRow

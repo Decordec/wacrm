@@ -645,7 +645,8 @@
         "manual": "Added by hand",
         "api": "Added via API",
         "broadcast_csv": "Broadcast CSV"
-      }
+      },
+      "segmentsBtn": "Segments"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -1040,7 +1041,8 @@
       "toastDraftSaved": "Draft saved",
       "broadcastFailed": "Broadcast failed",
       "toastSendTakenOver": "Another delivery took over this broadcast, so this tab stopped sending. Open the broadcast to follow its progress.",
-      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes."
+      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes.",
+      "retargetDefaultName": "Follow-up: {name}"
     },
     "wizard": {
       "next": "Next",
@@ -3126,5 +3128,78 @@
     "newItemsShared": "Showing every brand. New items are shared by all brands; pick a brand at the top to add items just for it.",
     "brandField": "Brand",
     "allBrandsShared": "All brands"
+  },
+  "Segments": {
+    "title": "Saved segments",
+    "newTitle": "New segment",
+    "editTitle": "Edit segment",
+    "new": "New segment",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save segment",
+    "cancel": "Cancel",
+    "name": "Name",
+    "namePlaceholder": "e.g. Repeat buyers, last 90 days",
+    "forBrand": "This segment belongs to {brand}.",
+    "forAllBrands": "This segment is shared by all brands.",
+    "withTags": "Has any of these tags",
+    "withoutTags": "Leave out contacts with these tags",
+    "noTags": "No tags yet for this brand.",
+    "fieldCondition": "Custom field condition",
+    "noField": "No field condition",
+    "operator": "Condition",
+    "value": "Value",
+    "activeWithin": "Chatted within the last",
+    "days": "days (leave empty for any time)",
+    "counting": "Counting contacts…",
+    "matches": "{count, plural, one {# contact matches right now} other {# contacts match right now}}",
+    "contactsCount": "{count, plural, one {# contact} other {# contacts}}",
+    "empty": "No saved segments yet. Save a filter once and reuse it for every broadcast.",
+    "nameRequired": "Give the segment a name",
+    "filterRequired": "Add at least one condition",
+    "saved": "Segment saved",
+    "saveFailed": "Could not save the segment",
+    "deleteConfirm": "Delete the segment \"{name}\"? Contacts are not affected.",
+    "deleteFailed": "Could not delete the segment",
+    "migrationNeeded": "Run database migration 064 in Supabase to turn on segments.",
+    "descTags": "tags: {tags}",
+    "descExclude": "not: {tags}",
+    "descActive": "chatted in last {days} days",
+    "op": {
+      "is": "is",
+      "is_not": "is not",
+      "contains": "contains"
+    },
+    "methodSegment": "Saved segment",
+    "methodSegmentDesc": "Send to a segment you saved on the Contacts page",
+    "pickSegment": "Choose a segment",
+    "noSegments": "No segments for this number yet. Create one from Contacts → Segments.",
+    "methodRetarget": "Retarget",
+    "methodRetargetDesc": "Recipients of \"{name}\" by how far they got",
+    "retargetWho": "Send to recipients of \"{name}\" who:",
+    "retargetHint": "Each recipient counts once, at the furthest step they reached. Opted-out and blocked contacts are still left out.",
+    "retargetButton": "Retarget",
+    "retargetStatus": {
+      "failed": "Failed to receive it",
+      "sent": "Were sent it, not delivered",
+      "delivered": "Got it but didn't read",
+      "read": "Read it but didn't reply",
+      "replied": "Replied"
+    }
+  },
+  "CampaignReport": {
+    "title": "Campaign results",
+    "range": "Date range",
+    "allTime": "All time",
+    "lastDays": "{days} days",
+    "export": "Export CSV",
+    "tiles": {
+      "campaigns": "Campaigns",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "replied": "Replied",
+      "failed": "Failed"
+    }
   }
 }

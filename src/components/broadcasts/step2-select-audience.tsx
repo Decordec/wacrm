@@ -17,32 +17,29 @@ import {
   ArrowRight,
   ArrowLeft,
   X,
+  Layers,
+  Repeat,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
-type CustomFieldOperator = 'is' | 'is_not' | 'contains';
-
-interface CustomFieldFilter {
-  fieldId: string;
-  operator: CustomFieldOperator;
-  value: string;
-}
-
-interface AudienceConfig {
-  type: AudienceType;
-  tagIds?: string[];
-  customField?: CustomFieldFilter;
-  csvContacts?: { phone: string; name?: string }[];
-  excludeTagIds?: string[];
-  brandConfigId?: string | null;
-}
+import type {
+  AudienceConfig,
+  AudienceType,
+  CustomFieldFilter,
+  CustomFieldOperator,
+  RetargetStatus,
+} from '@/lib/broadcast-audience';
+import { inBrand } from '@/hooks/use-brand';
+import { RETARGET_STATUSES } from '@/lib/segments';
+import type { ContactSegment } from '@/lib/segments';
 
 interface Step2Props {
   /** Sending number when the account has several (one per brand). */
   brandNumber?: { id: string; label: string } | null;
   /** The number the broadcast sends from: its opt-outs are left out of the count. */
   sendingConfigId?: string | null;
+  /** Name of the past broadcast being retargeted, for labels. */
+  retargetName?: string | null;
   audience: AudienceConfig;
   onUpdate: (audience: AudienceConfig) => void;
   onNext: () => void;
@@ -52,12 +49,14 @@ interface Step2Props {
 export function Step2SelectAudience({
   brandNumber,
   sendingConfigId,
+  retargetName,
   audience,
   onUpdate,
   onNext,
   onBack,
 }: Step2Props) {
   const t = useTranslations('Broadcasts.wizard');
+  const tSeg = useTranslations('Segments');
 
   const OPERATOR_OPTIONS = useMemo<{ value: CustomFieldOperator; label: string }[]>(() => [
     { value: 'is', label: t('selectAudience.operatorIs') },
@@ -95,7 +94,45 @@ export function Step2SelectAudience({
       description: t('selectAudience.csvDesc'),
       icon: Upload,
     },
-  ], [t]);
+    {
+      type: 'segment',
+      label: tSeg('methodSegment'),
+      description: tSeg('methodSegmentDesc'),
+      icon: Layers,
+    },
+    // Retarget is only offered when the wizard was opened from a past
+    // broadcast (its detail page), since it needs that broadcast.
+    ...(audience.retarget
+      ? [
+          {
+            type: 'retarget' as AudienceType,
+            label: tSeg('methodRetarget'),
+            description: tSeg('methodRetargetDesc', { name: retargetName ?? '' }),
+            icon: Repeat,
+          },
+        ]
+      : []),
+  ], [t, tSeg, audience.retarget, retargetName]);
+  const [segments, setSegments] = useState<ContactSegment[]>([]);
+  const [loadingSegments, setLoadingSegments] = useState(false);
+  useEffect(() => {
+    if (audience.type !== 'segment') return;
+    let cancelled = false;
+    setLoadingSegments(true);
+    (async () => {
+      const { data } = await createClient()
+        .from('contact_segments')
+        .select('*')
+        .order('name');
+      if (!cancelled) {
+        setSegments((data as ContactSegment[] | null) ?? []);
+        setLoadingSegments(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [audience.type]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [loadingTags, setLoadingTags] = useState(false);
@@ -162,6 +199,8 @@ export function Step2SelectAudience({
         excludeTagIds: audience.excludeTagIds,
         brandConfigId: audience.brandConfigId,
         suppressConfigId: sendingConfigId ?? null,
+        segment: audience.segment,
+        retarget: audience.retarget,
       });
     } catch {
       count = null;
@@ -177,6 +216,8 @@ export function Step2SelectAudience({
     audience.excludeTagIds,
     audience.brandConfigId,
     sendingConfigId,
+    audience.segment,
+    audience.retarget,
   ]);
 
   useEffect(() => {
@@ -249,7 +290,9 @@ export function Step2SelectAudience({
       audience.customField.value.length > 0) ||
     (audience.type === 'csv' &&
       audience.csvContacts &&
-      audience.csvContacts.length > 0);
+      audience.csvContacts.length > 0) ||
+    (audience.type === 'segment' && !!audience.segmentId && !!audience.segment) ||
+    (audience.type === 'retarget' && (audience.retarget?.statuses.length ?? 0) > 0);
 
   return (
     <div className="space-y-6">
@@ -328,6 +371,80 @@ export function Step2SelectAudience({
           );
         })}
       </div>
+
+      {audience.type === 'segment' && (
+        <div className="rounded-xl border border-border bg-card/50 p-4">
+          <p className="mb-3 text-sm font-medium text-foreground">{tSeg('pickSegment')}</p>
+          {loadingSegments ? (
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          ) : segments.filter((s) => inBrand(s.whatsapp_config_id, sendingConfigId ?? 'all')).length === 0 ? (
+            <p className="text-xs text-muted-foreground">{tSeg('noSegments')}</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {segments
+                .filter((s) => inBrand(s.whatsapp_config_id, sendingConfigId ?? 'all'))
+                .map((seg) => {
+                  const isSelected = audience.segmentId === seg.id;
+                  return (
+                    <button
+                      key={seg.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdate({ ...audience, segmentId: seg.id, segment: seg.filter })
+                      }
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        isSelected
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {seg.name}
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {audience.type === 'retarget' && audience.retarget && (
+        <div className="rounded-xl border border-border bg-card/50 p-4">
+          <p className="mb-3 text-sm font-medium text-foreground">
+            {tSeg('retargetWho', { name: retargetName ?? '' })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {RETARGET_STATUSES.map((status: RetargetStatus) => {
+              const current = audience.retarget!.statuses;
+              const isSelected = current.includes(status);
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() =>
+                    onUpdate({
+                      ...audience,
+                      retarget: {
+                        ...audience.retarget!,
+                        statuses: isSelected
+                          ? current.filter((s) => s !== status)
+                          : [...current, status],
+                      },
+                    })
+                  }
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {tSeg(`retargetStatus.${status}`)}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">{tSeg('retargetHint')}</p>
+        </div>
+      )}
 
       {audience.type === 'tags' && (
         <div className="rounded-xl border border-border bg-card/50 p-4">

@@ -35,7 +35,9 @@ import {
   Trash2,
   PlayCircle,
   RotateCcw,
+  Repeat,
 } from 'lucide-react';
+import { RETARGET_STATUSES } from '@/lib/segments';
 import { toast } from 'sonner';
 import {
   getBroadcastStatus,
@@ -152,6 +154,7 @@ export default function BroadcastDetailPage() {
   const router = useRouter();
   const t = useTranslations('Broadcasts.detail');
   const tStatus = useTranslations('Broadcasts.status');
+  const tSeg = useTranslations('Segments');
   const broadcastId = params.id as string;
 
   const [broadcast, setBroadcast] = useState<Broadcast | null>(null);
@@ -372,6 +375,40 @@ export default function BroadcastDetailPage() {
           </div>
         </div>
 
+        <div className="flex items-center gap-2">
+        {/* Retarget: a new broadcast to the recipients who reached a given
+            step (e.g. delivered but not read), from the same number. */}
+        {broadcast.status !== 'sending' && broadcast.status !== 'draft' && recipients.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm" className="border-border bg-transparent" />
+              }
+            >
+              <Repeat className="h-3.5 w-3.5" />
+              {tSeg('retargetButton')}
+              <ChevronDown className="h-3.5 w-3.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-56 bg-popover border-border">
+              {RETARGET_STATUSES.map((st) => {
+                const count = recipients.filter((r) => r.status === st).length;
+                return (
+                  <DropdownMenuItem
+                    key={st}
+                    disabled={count === 0}
+                    onClick={() =>
+                      router.push(`/broadcasts/new?retarget=${broadcast.id}&status=${st}`)
+                    }
+                    className="text-popover-foreground focus:bg-muted focus:text-foreground"
+                  >
+                    <span className="flex-1">{tSeg(`retargetStatus.${st}`)}</span>
+                    <span className="text-xs text-muted-foreground">{count}</span>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {/* Delete — inline-confirm pattern matches the pipeline-settings
             "Delete Pipeline" flow. Mid-send broadcasts can't be deleted
             because orphaning in-flight Meta messages would leave the
@@ -414,6 +451,7 @@ export default function BroadcastDetailPage() {
             {t('delete')}
           </Button>
         )}
+        </div>
       </div>
 
       {/* Resume / retry (issue #472). Only rendered when there is

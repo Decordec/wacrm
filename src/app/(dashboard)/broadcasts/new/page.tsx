@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { AudienceConfig } from '@/lib/broadcast-audience';
+import { isRetargetStatus } from '@/lib/segments';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -30,18 +32,9 @@ export default function NewBroadcastPage() {
 
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
-  const [audience, setAudience] = useState<{
-    type: 'all' | 'tags' | 'custom_field' | 'csv';
-    tagIds?: string[];
-    customField?: {
-      fieldId: string;
-      operator: 'is' | 'is_not' | 'contains';
-      value: string;
-    };
-    csvContacts?: { phone: string; name?: string }[];
-    excludeTagIds?: string[];
-    brandConfigId?: string | null;
-  }>({ type: 'all' });
+  const [audience, setAudience] = useState<AudienceConfig>({ type: 'all' });
+  // Set when opened as /broadcasts/new?retarget=<id>&status=<status>.
+  const [retargetName, setRetargetName] = useState<string | null>(null);
   // Sending number (brand) details, set when the account has several.
   const [brandNumber, setBrandNumber] = useState<{ id: string; label: string } | null>(null);
   const [variables, setVariables] = useState<
@@ -57,6 +50,38 @@ export default function NewBroadcastPage() {
     [audience, whatsappConfigId],
   );
 
+  // Retarget a past broadcast: audience = its recipients with the given
+  // status, sent from the same number. Read from the URL once on mount
+  // (window.location rather than useSearchParams, which would need a
+  // Suspense boundary around this client page).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sourceId = params.get('retarget');
+    if (!sourceId) return;
+    const statuses = (params.get('status') ?? 'failed').split(',').filter(isRetargetStatus);
+    let cancelled = false;
+    (async () => {
+      const { data } = await createClient()
+        .from('broadcasts')
+        .select('id, name, whatsapp_config_id')
+        .eq('id', sourceId)
+        .maybeSingle();
+      if (cancelled || !data) return;
+      setRetargetName(data.name);
+      setName((n) => n || t('retargetDefaultName', { name: data.name }));
+      if (data.whatsapp_config_id) setWhatsappConfigId(data.whatsapp_config_id);
+      setAudience({
+        type: 'retarget',
+        retarget: { broadcastId: data.id, statuses: statuses.length ? statuses : ['failed'] },
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Mount-only: the URL doesn't change while the wizard is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function handleSend() {
     if (!template) return;
 
@@ -71,6 +96,9 @@ export default function NewBroadcastPage() {
           csvContacts: audience.csvContacts,
           excludeTagIds: audience.excludeTagIds,
           brandConfigId: audience.brandConfigId ?? null,
+          segment: audience.segment,
+          segmentId: audience.segmentId,
+          retarget: audience.retarget,
         },
         variables,
         headerMediaUrl,
@@ -241,6 +269,7 @@ export default function NewBroadcastPage() {
             <Step2SelectAudience
               brandNumber={brandNumber}
               sendingConfigId={whatsappConfigId}
+              retargetName={retargetName}
               audience={audience}
               onUpdate={setAudience}
               onNext={() => setCurrentStep(2)}

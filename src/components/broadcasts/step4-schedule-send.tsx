@@ -42,6 +42,7 @@ export function Step4ScheduleSend({
   progress,
 }: Step4Props) {
   const t = useTranslations('Broadcasts.wizard');
+  const tSeg = useTranslations('Segments');
   const [showConfirm, setShowConfirm] = useState(false);
   const [estimatedReach, setEstimatedReach] = useState<number>(0);
   const [loadingReach, setLoadingReach] = useState(true);
@@ -62,7 +63,11 @@ export function Step4ScheduleSend({
   }, [audience]);
 
   const audienceLabel =
-    audience.type === 'all'
+    audience.type === 'segment'
+      ? tSeg('methodSegment')
+      : audience.type === 'retarget'
+      ? tSeg('methodRetarget')
+      : audience.type === 'all'
       ? t('scheduleSend.audienceAll')
       : audience.type === 'tags'
         ? t('scheduleSend.audienceTags')

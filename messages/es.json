@@ -645,7 +645,8 @@
         "manual": "Añadido a mano",
         "api": "Añadido por API",
         "broadcast_csv": "CSV de difusión"
-      }
+      },
+      "segmentsBtn": "Segmentos"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -1040,7 +1041,8 @@
       "toastDraftSaved": "Borrador guardado",
       "broadcastFailed": "Falló la difusión",
       "toastSendTakenOver": "Otro envío tomó el control de esta difusión, así que esta pestaña dejó de enviar. Abre la difusión para seguir su progreso.",
-      "toastSendInterrupted": "El envío se detuvo porque se perdió la conexión con el servidor. Abre la difusión y usa Reanudar envío para enviar a los destinatarios restantes. El botón aparece en un máximo de 5 minutos."
+      "toastSendInterrupted": "El envío se detuvo porque se perdió la conexión con el servidor. Abre la difusión y usa Reanudar envío para enviar a los destinatarios restantes. El botón aparece en un máximo de 5 minutos.",
+      "retargetDefaultName": "Seguimiento: {name}"
     },
     "wizard": {
       "next": "Siguiente",
@@ -3126,5 +3128,78 @@
     "newItemsShared": "Mostrando todas las marcas. Los elementos nuevos se comparten entre todas; elige una marca arriba para añadirlos solo a ella.",
     "brandField": "Marca",
     "allBrandsShared": "Todas las marcas"
+  },
+  "Segments": {
+    "title": "Segmentos guardados",
+    "newTitle": "Nuevo segmento",
+    "editTitle": "Editar segmento",
+    "new": "Nuevo segmento",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "save": "Guardar segmento",
+    "cancel": "Cancelar",
+    "name": "Nombre",
+    "namePlaceholder": "p. ej. Clientes recurrentes, últimos 90 días",
+    "forBrand": "Este segmento pertenece a {brand}.",
+    "forAllBrands": "Este segmento se comparte entre todas las marcas.",
+    "withTags": "Tiene alguna de estas etiquetas",
+    "withoutTags": "Excluir contactos con estas etiquetas",
+    "noTags": "Aún no hay etiquetas para esta marca.",
+    "fieldCondition": "Condición de campo personalizado",
+    "noField": "Sin condición de campo",
+    "operator": "Condición",
+    "value": "Valor",
+    "activeWithin": "Conversó en los últimos",
+    "days": "días (vacío = cualquier momento)",
+    "counting": "Contando contactos…",
+    "matches": "{count, plural, one {# contacto coincide ahora} other {# contactos coinciden ahora}}",
+    "contactsCount": "{count, plural, one {# contacto} other {# contactos}}",
+    "empty": "Aún no hay segmentos. Guarda un filtro una vez y reutilízalo en cada difusión.",
+    "nameRequired": "Ponle un nombre al segmento",
+    "filterRequired": "Añade al menos una condición",
+    "saved": "Segmento guardado",
+    "saveFailed": "No se pudo guardar el segmento",
+    "deleteConfirm": "¿Eliminar el segmento \"{name}\"? Los contactos no se ven afectados.",
+    "deleteFailed": "No se pudo eliminar el segmento",
+    "migrationNeeded": "Ejecuta la migración 064 en Supabase para activar los segmentos.",
+    "descTags": "etiquetas: {tags}",
+    "descExclude": "sin: {tags}",
+    "descActive": "conversó en los últimos {days} días",
+    "op": {
+      "is": "es",
+      "is_not": "no es",
+      "contains": "contiene"
+    },
+    "methodSegment": "Segmento guardado",
+    "methodSegmentDesc": "Enviar a un segmento guardado en Contactos",
+    "pickSegment": "Elige un segmento",
+    "noSegments": "Aún no hay segmentos para este número. Crea uno en Contactos → Segmentos.",
+    "methodRetarget": "Reenviar",
+    "methodRetargetDesc": "Destinatarios de \"{name}\" según hasta dónde llegaron",
+    "retargetWho": "Enviar a los destinatarios de \"{name}\" que:",
+    "retargetHint": "Cada destinatario cuenta una vez, en el paso más avanzado que alcanzó. Los contactos de baja y bloqueados siguen excluidos.",
+    "retargetButton": "Reenviar",
+    "retargetStatus": {
+      "failed": "No lo recibieron",
+      "sent": "Se envió pero no se entregó",
+      "delivered": "Lo recibieron pero no lo leyeron",
+      "read": "Lo leyeron pero no respondieron",
+      "replied": "Respondieron"
+    }
+  },
+  "CampaignReport": {
+    "title": "Resultados de campañas",
+    "range": "Periodo",
+    "allTime": "Todo",
+    "lastDays": "{days} días",
+    "export": "Exportar CSV",
+    "tiles": {
+      "campaigns": "Campañas",
+      "sent": "Enviados",
+      "delivered": "Entregados",
+      "read": "Leídos",
+      "replied": "Respondidos",
+      "failed": "Fallidos"
+    }
   }
 }
