@@ -31,21 +31,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-interface FbLoginResponse {
-  authResponse?: { code?: string } | null;
-  status?: string;
-}
-interface FbSdk {
-  init: (opts: Record<string, unknown>) => void;
-  login: (cb: (r: FbLoginResponse) => void, opts: Record<string, unknown>) => void;
-}
-declare global {
-  interface Window {
-    FB?: FbSdk;
-    fbAsyncInit?: () => void;
-  }
-}
-
 interface EsConfig {
   enabled: boolean;
   appId: string | null;
@@ -63,27 +48,6 @@ interface NumberChoice {
   verified_name: string | null;
 }
 
-function loadFbSdk(appId: string, version: string): Promise<FbSdk> {
-  return new Promise((resolve, reject) => {
-    if (window.FB) {
-      window.FB.init({ appId, autoLogAppEvents: true, xfbml: false, version });
-      resolve(window.FB);
-      return;
-    }
-    window.fbAsyncInit = () => {
-      window.FB!.init({ appId, autoLogAppEvents: true, xfbml: false, version });
-      resolve(window.FB!);
-    };
-    const s = document.createElement('script');
-    s.src = 'https://connect.facebook.net/en_US/sdk.js';
-    s.async = true;
-    s.defer = true;
-    s.crossOrigin = 'anonymous';
-    s.onerror = () => reject(new Error('Could not load the Facebook SDK (check ad blockers).'));
-    document.body.appendChild(s);
-  });
-}
-
 export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void }) {
   const [config, setConfig] = useState<EsConfig | null>(null);
   const [open, setOpen] = useState(false);
@@ -91,10 +55,12 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
   const [pipelineId, setPipelineId] = useState<string>(NO_PIPELINE);
   const [pipelines, setPipelines] = useState<{ id: string; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
-  const [sdk, setSdk] = useState<FbSdk | null>(null);
-  const [sdkError, setSdkError] = useState<string | null>(null);
   // Filled by Meta's postMessage when the popup finishes.
   const session = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
+  const oauth = useRef<{ state?: string; redirectUri?: string }>({});
+  // The message listener is registered once; it calls the latest finish()
+  // (set below on every render) so it sees the current label and pipeline.
+  const finishRef = useRef<(code: string) => Promise<void>>(async () => {});
   // Set when Meta shared several numbers and the user has to pick one.
   const [choices, setChoices] = useState<NumberChoice[] | null>(null);
   const [tokenRef, setTokenRef] = useState<string | null>(null);
@@ -113,6 +79,18 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
+      if (event.origin === window.location.origin) {
+        const d = event.data as { type?: string; code?: string | null; state?: string | null; error?: string | null };
+        if (d?.type !== 'WA_ES_CODE' || !oauth.current.state || d.state !== oauth.current.state) return;
+        oauth.current.state = undefined;
+        if (!d.code) {
+          setBusy(false);
+          toast.error(d.error ? `Facebook: ${d.error}` : 'WhatsApp connection was cancelled.');
+          return;
+        }
+        void finishRef.current(d.code);
+        return;
+      }
       if (!/(^|\.)facebook\.com$/.test(new URL(event.origin).hostname)) return;
       let data: { type?: string; event?: string; data?: { waba_id?: string; phone_number_id?: string } };
       try {
@@ -139,59 +117,40 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  // Load the Facebook SDK as soon as the dialog opens, so the click on
-  // "Continue with Facebook" can open Meta's window synchronously. Opening
-  // it after an await loses the user gesture and Chrome blocks the popup.
-  useEffect(() => {
-    if (!open || sdk || !config?.appId) return;
-    let alive = true;
-    loadFbSdk(config.appId, config.graphVersion)
-      .then((fb) => alive && setSdk(fb))
-      .catch((e) => alive && setSdkError(e instanceof Error ? e.message : String(e)));
-    return () => {
-      alive = false;
-    };
-  }, [open, sdk, config?.appId, config?.graphVersion]);
-
   if (!config?.enabled || !config.appId || !config.configId) return null;
 
+  // Meta's OAuth dialog, opened directly (not via FB.login) so the code
+  // can be exchanged with a redirect_uri we control. FB.login's internal
+  // redirect_uri can't be reproduced server-side, which made Meta reject
+  // the exchange ("redirect_uri is identical…").
   function start() {
     if (!config?.appId || !config.configId) return;
-    if (!sdk) {
-      toast.error(sdkError ?? 'Facebook is still loading. Try again in a moment.');
-      return;
-    }
+    const redirectUri = `${window.location.origin}/api/whatsapp/embedded-signup/callback`;
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const params = new URLSearchParams({
+      client_id: config.appId,
+      config_id: config.configId,
+      response_type: 'code',
+      override_default_response_type: 'true',
+      display: 'popup',
+      redirect_uri: redirectUri,
+      state,
+      extras: JSON.stringify({
+        setup: {},
+        featureType: 'whatsapp_business_app_onboarding',
+        sessionInfoVersion: '3',
+      }),
+    });
+    const url = `https://www.facebook.com/${config.graphVersion}/dialog/oauth?${params}`;
     setBusy(true);
     setChoices(null);
     setTokenRef(null);
     session.current = {};
-    try {
-      sdk.login(
-        (response) => {
-          const code = response.authResponse?.code;
-          if (!code) {
-            setBusy(false);
-            toast.error('WhatsApp connection was cancelled.');
-            return;
-          }
-          // Meta posts the WABA id just before (or right after) the login
-          // callback; give it a moment.
-          void finish(code);
-        },
-        {
-          config_id: config.configId,
-          response_type: 'code',
-          override_default_response_type: true,
-          extras: {
-            setup: {},
-            featureType: 'whatsapp_business_app_onboarding',
-            sessionInfoVersion: '3',
-          },
-        },
-      );
-    } catch (e) {
+    oauth.current = { state, redirectUri };
+    const w = window.open(url, 'wa_embedded_signup', 'width=720,height=760');
+    if (!w) {
       setBusy(false);
-      toast.error(e instanceof Error ? e.message : 'Could not start WhatsApp signup.');
+      toast.error('The Facebook window was blocked. Allow popups for this site and try again.');
     }
   }
 
@@ -200,8 +159,15 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
       await new Promise((r) => setTimeout(r, 250));
     }
     // Without a WABA id the server works out which account was shared.
-    await submit({ code, waba_id: session.current.wabaId, phone_number_id: session.current.phoneNumberId });
+    await submit({
+      code,
+      redirect_uri: oauth.current.redirectUri,
+      waba_id: session.current.wabaId,
+      phone_number_id: session.current.phoneNumberId,
+    });
   }
+
+  finishRef.current = finish;
 
   async function pick(choice: NumberChoice) {
     if (!tokenRef) return;
@@ -209,7 +175,7 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
     await submit({ token_ref: tokenRef, waba_id: choice.waba_id, phone_number_id: choice.phone_number_id });
   }
 
-  async function submit(auth: { code?: string; token_ref?: string; waba_id?: string; phone_number_id?: string }) {
+  async function submit(auth: { code?: string; redirect_uri?: string; token_ref?: string; waba_id?: string; phone_number_id?: string }) {
     try {
       const res = await fetch('/api/whatsapp/embedded-signup', {
         method: 'POST',
@@ -326,7 +292,6 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
                 </div>
               </div>
             )}
-            {sdkError && <p className="text-xs text-destructive">{sdkError}</p>}
             <p className="text-xs text-muted-foreground">
               Before you start: if the number is linked to another WhatsApp partner, disconnect it in
               the WhatsApp Business app first (Settings → Account → Business Platform).
@@ -336,8 +301,8 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
             <Button variant="outline" onClick={() => { setBusy(false); setOpen(false); }}>
               Cancel
             </Button>
-            <Button onClick={start} disabled={busy || (!sdk && !sdkError)}>
-              {(busy || (!sdk && !sdkError)) && <Loader2 className="size-4 animate-spin" />}
+            <Button onClick={start} disabled={busy}>
+              {busy && <Loader2 className="size-4 animate-spin" />}
               Continue with Facebook
             </Button>
           </DialogFooter>
