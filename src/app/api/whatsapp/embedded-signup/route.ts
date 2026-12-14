@@ -167,6 +167,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       code?: string
       token_ref?: string
+      redirect_uri?: string
       waba_id?: string
       phone_number_id?: string
       label?: string
@@ -188,8 +189,18 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'This signup has expired. Please start again.' }, { status: 400 })
       }
     } else {
+      // The popup's redirect_uri must be repeated exactly. Only our own
+      // callback page is accepted.
+      let redirect = ''
+      if (body.redirect_uri) {
+        const r = new URL(String(body.redirect_uri))
+        if (r.origin !== new URL(request.url).origin || r.pathname !== '/api/whatsapp/embedded-signup/callback') {
+          return NextResponse.json({ error: 'Unexpected redirect_uri.' }, { status: 400 })
+        }
+        redirect = `&redirect_uri=${encodeURIComponent(String(body.redirect_uri))}`
+      }
       const tokenRes = await graphJson(
-        `${GRAPH}/oauth/access_token?client_id=${encodeURIComponent(cfg.appId)}&client_secret=${encodeURIComponent(secret)}&code=${encodeURIComponent(body.code!)}`,
+        `${GRAPH}/oauth/access_token?client_id=${encodeURIComponent(cfg.appId)}&client_secret=${encodeURIComponent(secret)}&code=${encodeURIComponent(body.code!)}${redirect}`,
       )
       accessToken = String(tokenRes.access_token ?? '')
     }
