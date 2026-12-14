@@ -7,7 +7,7 @@ import {
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account'
-import { encrypt } from '@/lib/whatsapp/encryption'
+import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { subscribeWabaToApp } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 
@@ -21,7 +21,12 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 // business sends from the phone.
 //
 // GET  → public config the browser needs to launch the popup.
-// POST → { code, waba_id, phone_number_id?, label?, pipeline_id? }
+// POST → { code | token_ref, waba_id?, phone_number_id?, label?, pipeline_id? }
+//        Meta does not always post the WABA id back to the page (e.g. when
+//        the user clicks "Continue as …" on an earlier link). Then we
+//        read the WABAs the token was granted from debug_token; if there
+//        is more than one, we return { choose: [...], token_ref } and the
+//        browser asks which number, then posts again with token_ref.
 //        exchanges the code for a business token, saves the number,
 //        subscribes the WABA to our app and starts the contact +
 //        history sync.
@@ -95,6 +100,55 @@ interface PhoneInfo {
   platform_type?: string
 }
 
+// WABAs this token was granted, from the token's granular scopes.
+async function grantedWabas(token: string, appId: string, secret: string): Promise<string[]> {
+  const dbg = await graphJson(
+    `${GRAPH}/debug_token?input_token=${encodeURIComponent(token)}&access_token=${encodeURIComponent(`${appId}|${secret}`)}`,
+  )
+  const scopes =
+    ((dbg.data as { granular_scopes?: { scope: string; target_ids?: string[] }[] } | undefined)?.granular_scopes) ?? []
+  const ids = new Set<string>()
+  for (const s of scopes) {
+    if (s.scope === 'whatsapp_business_management' || s.scope === 'whatsapp_business_messaging') {
+      for (const id of s.target_ids ?? []) ids.add(String(id))
+    }
+  }
+  return [...ids]
+}
+
+interface NumberChoice {
+  waba_id: string
+  waba_name: string | null
+  phone_number_id: string
+  display_phone_number: string | null
+  verified_name: string | null
+}
+
+async function listChoices(wabaIds: string[], auth: Record<string, string>): Promise<NumberChoice[]> {
+  const out: NumberChoice[] = []
+  for (const id of wabaIds) {
+    try {
+      const waba = await graphJson(`${GRAPH}/${id}?fields=name`, { headers: auth })
+      const list = await graphJson(
+        `${GRAPH}/${id}/phone_numbers?fields=id,display_phone_number,verified_name&limit=50`,
+        { headers: auth },
+      )
+      for (const n of (list.data as PhoneInfo[]) ?? []) {
+        out.push({
+          waba_id: id,
+          waba_name: (waba.name as string) ?? null,
+          phone_number_id: n.id,
+          display_phone_number: n.display_phone_number ?? null,
+          verified_name: n.verified_name ?? null,
+        })
+      }
+    } catch (e) {
+      console.error('[embedded-signup] could not read WABA', id, e instanceof Error ? e.message : e)
+    }
+  }
+  return out
+}
+
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
@@ -112,23 +166,65 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => null)) as {
       code?: string
+      token_ref?: string
       waba_id?: string
       phone_number_id?: string
       label?: string
       pipeline_id?: string | null
     } | null
-    if (!body?.code || !body.waba_id) {
-      return NextResponse.json({ error: 'Missing code or waba_id from the signup flow.' }, { status: 400 })
+    if (!body?.code && !body?.token_ref) {
+      return NextResponse.json({ error: 'Missing code from the signup flow.' }, { status: 400 })
     }
-    const wabaId = String(body.waba_id).replace(/[^0-9]/g, '')
 
-    // 1. Exchange the one-time code for a business integration token.
-    const tokenRes = await graphJson(
-      `${GRAPH}/oauth/access_token?client_id=${encodeURIComponent(cfg.appId)}&client_secret=${encodeURIComponent(secret)}&code=${encodeURIComponent(body.code)}`,
-    )
-    const accessToken = String(tokenRes.access_token ?? '')
+    // 1. Exchange the one-time code for a business integration token
+    //    (or reuse the one from the first round, when the user had to pick).
+    let accessToken = ''
+    if (body.token_ref) {
+      try {
+        const ref = JSON.parse(decrypt(String(body.token_ref))) as { t: string; a: string; e: number }
+        if (ref.a !== accountId || ref.e < Date.now()) throw new Error('expired')
+        accessToken = ref.t
+      } catch {
+        return NextResponse.json({ error: 'This signup has expired. Please start again.' }, { status: 400 })
+      }
+    } else {
+      const tokenRes = await graphJson(
+        `${GRAPH}/oauth/access_token?client_id=${encodeURIComponent(cfg.appId)}&client_secret=${encodeURIComponent(secret)}&code=${encodeURIComponent(body.code!)}`,
+      )
+      accessToken = String(tokenRes.access_token ?? '')
+    }
     if (!accessToken) throw new Error('Meta did not return an access token.')
     const auth = { Authorization: `Bearer ${accessToken}` }
+
+    let wabaId = String(body.waba_id ?? '').replace(/[^0-9]/g, '')
+    if (!wabaId) {
+      const wabaIds = await grantedWabas(accessToken, cfg.appId, secret)
+      if (wabaIds.length === 0) {
+        throw new Error(
+          'Meta did not share any WhatsApp Business Account with the CRM. Start again and, on the Facebook page, choose "Edit settings" and tick the WhatsApp account.',
+        )
+      }
+      const choices = await listChoices(wabaIds, auth)
+      // Skip numbers this workspace already has.
+      const { data: mine } = await supabase
+        .from('whatsapp_config')
+        .select('phone_number_id')
+        .eq('account_id', accountId)
+      const taken = new Set(((mine as { phone_number_id: string }[]) ?? []).map((r) => r.phone_number_id))
+      const open = choices.filter((c) => !taken.has(c.phone_number_id))
+      const wanted = body.phone_number_id ? choices.find((c) => c.phone_number_id === body.phone_number_id) : undefined
+      if (wanted) {
+        wabaId = wanted.waba_id
+      } else if (open.length === 1) {
+        wabaId = open[0].waba_id
+        body.phone_number_id = open[0].phone_number_id
+      } else if (open.length === 0 && choices.length === 0) {
+        throw new Error('The shared WhatsApp Business Account has no phone number yet.')
+      } else {
+        const tokenRef = encrypt(JSON.stringify({ t: accessToken, a: accountId, e: Date.now() + 15 * 60_000 }))
+        return NextResponse.json({ choose: open.length ? open : choices, token_ref: tokenRef }, { status: 200 })
+      }
+    }
 
     // 2. Which number? Coexistence only reports the WABA, so list it.
     const list = await graphJson(

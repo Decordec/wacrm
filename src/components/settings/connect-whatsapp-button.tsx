@@ -55,6 +55,14 @@ interface EsConfig {
 
 const NO_PIPELINE = '__none__';
 
+interface NumberChoice {
+  waba_id: string;
+  waba_name: string | null;
+  phone_number_id: string;
+  display_phone_number: string | null;
+  verified_name: string | null;
+}
+
 function loadFbSdk(appId: string, version: string): Promise<FbSdk> {
   return new Promise((resolve, reject) => {
     if (window.FB) {
@@ -87,6 +95,9 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
   const [sdkError, setSdkError] = useState<string | null>(null);
   // Filled by Meta's postMessage when the popup finishes.
   const session = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
+  // Set when Meta shared several numbers and the user has to pick one.
+  const [choices, setChoices] = useState<NumberChoice[] | null>(null);
+  const [tokenRef, setTokenRef] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/whatsapp/embedded-signup')
@@ -107,6 +118,13 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
       try {
         data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
       } catch {
+        // Some SDK versions post a query string instead of JSON.
+        if (typeof event.data === 'string' && event.data.includes('waba_id')) {
+          const waba = /waba_id["=:\s]+"?(\d+)/.exec(event.data)?.[1];
+          const phone = /phone_number_id["=:\s]+"?(\d+)/.exec(event.data)?.[1];
+          if (waba) session.current.wabaId = waba;
+          if (phone) session.current.phoneNumberId = phone;
+        }
         return;
       }
       if (data?.type !== 'WA_EMBEDDED_SIGNUP') return;
@@ -144,6 +162,8 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
       return;
     }
     setBusy(true);
+    setChoices(null);
+    setTokenRef(null);
     session.current = {};
     try {
       sdk.login(
@@ -179,25 +199,36 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
     for (let i = 0; i < 20 && !session.current.wabaId; i++) {
       await new Promise((r) => setTimeout(r, 250));
     }
-    if (!session.current.wabaId) {
-      setBusy(false);
-      toast.error('Meta did not report which WhatsApp account was connected. Please try again.');
-      return;
-    }
+    // Without a WABA id the server works out which account was shared.
+    await submit({ code, waba_id: session.current.wabaId, phone_number_id: session.current.phoneNumberId });
+  }
+
+  async function pick(choice: NumberChoice) {
+    if (!tokenRef) return;
+    setBusy(true);
+    await submit({ token_ref: tokenRef, waba_id: choice.waba_id, phone_number_id: choice.phone_number_id });
+  }
+
+  async function submit(auth: { code?: string; token_ref?: string; waba_id?: string; phone_number_id?: string }) {
     try {
       const res = await fetch('/api/whatsapp/embedded-signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          code,
-          waba_id: session.current.wabaId,
-          phone_number_id: session.current.phoneNumberId,
+          ...auth,
           label,
           pipeline_id: pipelineId === NO_PIPELINE ? null : pipelineId,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      if (Array.isArray(data.choose)) {
+        setChoices(data.choose as NumberChoice[]);
+        setTokenRef(String(data.token_ref ?? ''));
+        return;
+      }
+      setChoices(null);
+      setTokenRef(null);
       toast.success(
         `${data.verified_name || data.display_phone_number || 'WhatsApp number'} connected` +
           (data.coexistence ? ' — still works on the phone. Importing contacts and chat history…' : '.'),
@@ -261,11 +292,39 @@ export function ConnectWhatsAppButton({ onConnected }: { onConnected: () => void
                 New conversations on this number open a lead in this pipeline.
               </p>
             </div>
-            {busy && (
+            {busy && !choices && (
               <p className="text-xs text-muted-foreground">
                 A Facebook window should be open. If you don&apos;t see it, check for a blocked-popup
                 icon in the address bar, allow popups for this site, then press Cancel and try again.
               </p>
+            )}
+            {choices && (
+              <div className="space-y-1.5">
+                <Label>Which number is this?</Label>
+                <p className="text-xs text-muted-foreground">
+                  Facebook shared more than one WhatsApp number. Pick the one for {label.trim() || 'this brand'}.
+                </p>
+                <div className="space-y-1.5">
+                  {choices.map((c) => (
+                    <Button
+                      key={c.phone_number_id}
+                      variant="outline"
+                      className="h-auto w-full justify-start py-2 text-left"
+                      disabled={busy}
+                      onClick={() => void pick(c)}
+                    >
+                      <span className="flex flex-col">
+                        <span className="font-medium">
+                          {c.verified_name || c.display_phone_number || c.phone_number_id}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {[c.display_phone_number, c.waba_name].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
             )}
             {sdkError && <p className="text-xs text-destructive">{sdkError}</p>}
             <p className="text-xs text-muted-foreground">
