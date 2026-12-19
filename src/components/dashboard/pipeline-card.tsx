@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/currency'
+import { BrandLogo } from '@/components/brand/brand-logo'
+import { brandForLabel } from '@/lib/brand-assets'
 import { ratio, type DashboardOverview } from '@/lib/dashboard/overview'
 import { EmptyState } from './empty-state'
 import { Skeleton } from './skeleton'
@@ -40,9 +42,11 @@ export function PipelineCard({
   const stats = data?.pipeline.stats.find((s) => s.pipelineId === pipelineId) ?? null
   const winRate = stats ? ratio(stats.won, stats.won + stats.lost) : null
   const pipelineName = pipelines.find((p) => p.id === pipelineId)?.name
+  // A brand's pipeline shows in that brand's colours and logo.
+  const brand = brandForLabel(pipelineName)
 
   return (
-    <Card className="h-full">
+    <Card className="h-full" data-brand={brand?.key}>
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
@@ -50,12 +54,20 @@ export function PipelineCard({
           {pipelines.length > 1 ? (
             <Select value={pipelineId ?? ''} onValueChange={(v) => setChosen(String(v))}>
               <SelectTrigger size="sm" className="max-w-40" aria-label={t('choosePipeline')}>
-                <SelectValue>{pipelineName}</SelectValue>
+                <SelectValue>
+                  <span className="inline-flex items-center gap-1.5">
+                    {brand ? <BrandLogo brand={brand} height={12} /> : null}
+                    {pipelineName}
+                  </span>
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {pipelines.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.name}
+                    <span className="inline-flex items-center gap-2">
+                      {brandForLabel(p.name) ? <BrandLogo label={p.name} height={12} /> : null}
+                      {p.name}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>

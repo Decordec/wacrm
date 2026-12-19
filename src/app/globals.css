@@ -377,7 +377,7 @@ html[data-theme="rose"] {
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading);
+    font-family: var(--brand-heading-font, var(--font-heading));
     letter-spacing: -0.01em;
   }
   .recharts-cartesian-axis-tick-value {
@@ -396,4 +396,63 @@ html[data-mode="dark"] .logo-on-light {
 }
 html[data-mode="dark"] .logo-on-dark {
   display: inline;
+}
+
+/* Per-brand look inside a brand's own screens (e.g. its pipeline).
+ * Decordec and RMC Collections share a guideline: Fraunces headings and
+ * bronze #9B7746. Saze Home follows sazehome.com: Cormorant headings,
+ * deep green #123F2E / #0E2A18 with gold #B08D57 accents. */
+.brand-heading {
+  font-family: var(--brand-heading-font, var(--font-heading));
+}
+[data-brand="decordec"],
+[data-brand="rmc"] {
+  --brand-heading-font: var(--font-display), Georgia, serif;
+  --primary: #8a6a3d;
+  --primary-foreground: #ffffff;
+  --primary-hover: #9b7746;
+  --primary-soft: rgb(155 119 70 / 0.12);
+  --primary-soft-2: rgb(155 119 70 / 0.22);
+  --ring: #9b7746;
+  --chart-1: #9b7746;
+  --chart-2: #0e2a18;
+}
+html[data-mode="dark"] [data-brand="decordec"],
+html[data-mode="dark"] [data-brand="rmc"] {
+  --primary: #c9a16a;
+  --primary-foreground: #1f160b;
+  --primary-hover: #d8b583;
+  --primary-soft: rgb(201 161 106 / 0.14);
+  --primary-soft-2: rgb(201 161 106 / 0.24);
+  --ring: #c9a16a;
+  --chart-1: #c9a16a;
+  --chart-2: #7fb38f;
+}
+[data-brand="saze"] {
+  --brand-heading-font: var(--font-cormorant), Georgia, serif;
+  --primary: #123f2e;
+  --primary-foreground: #f7f5f1;
+  --primary-hover: #0e2a18;
+  --primary-soft: rgb(18 63 46 / 0.1);
+  --primary-soft-2: rgb(18 63 46 / 0.2);
+  --ring: #123f2e;
+  --chart-1: #123f2e;
+  --chart-2: #b08d57;
+}
+html[data-mode="dark"] [data-brand="saze"] {
+  --primary: #c9a46a;
+  --primary-foreground: #0b2a1f;
+  --primary-hover: #d9b984;
+  --primary-soft: rgb(201 164 106 / 0.14);
+  --primary-soft-2: rgb(201 164 106 / 0.24);
+  --ring: #c9a46a;
+  --chart-1: #c9a46a;
+  --chart-2: #7fb38f;
+}
+[data-brand="saze"] h1,
+[data-brand="saze"] h2,
+[data-brand="saze"] h3,
+[data-brand="saze"] .brand-heading {
+  font-weight: 600;
+  letter-spacing: 0;
 }

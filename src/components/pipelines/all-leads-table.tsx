@@ -19,6 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { brandForLabel } from "@/lib/brand-assets";
 
 type LeadRow = Deal & { stage?: PipelineStage | null };
 
@@ -143,7 +145,10 @@ export function AllLeadsTable({
             <SelectItem value={ALL}>{t("allPipelines")}</SelectItem>
             {pipelines.map((p) => (
               <SelectItem key={p.id} value={p.id}>
-                {p.name}
+                <span className="inline-flex items-center gap-2">
+                  {brandForLabel(p.name) ? <BrandLogo label={p.name} height={14} /> : null}
+                  {p.name}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -207,7 +212,14 @@ export function AllLeadsTable({
                       </div>
                     </td>
                     <td className="px-3 py-2">
-                      <Badge variant="outline">{pipelineName.get(r.pipeline_id) ?? "—"}</Badge>
+                      {brandForLabel(pipelineName.get(r.pipeline_id)) ? (
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <BrandLogo label={pipelineName.get(r.pipeline_id)} height={14} />
+                          <span className="text-xs">{pipelineName.get(r.pipeline_id)}</span>
+                        </span>
+                      ) : (
+                        <Badge variant="outline">{pipelineName.get(r.pipeline_id) ?? "—"}</Badge>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       {r.stage ? (

@@ -11,6 +11,8 @@ import { formatCurrency } from '@/lib/currency'
 import { ratio, type DashboardOverview } from '@/lib/dashboard/overview'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
+import { BrandLogo } from '@/components/brand/brand-logo'
+import { brandForLabel } from '@/lib/brand-assets'
 import { Skeleton } from './skeleton'
 
 interface NumberRow {
@@ -144,9 +146,12 @@ export function PipelinesOverview({
         const linked = (numbers ?? []).filter((n) => n.pipeline_id === p.id)
 
         return (
-          <Card key={p.id} className="h-full">
+          <Card key={p.id} className="h-full" data-brand={brandForLabel(p.name)?.key}>
             <CardHeader>
-              <CardTitle className="text-base">{p.name}</CardTitle>
+              <CardTitle className="brand-heading flex items-center gap-2 text-base">
+                {brandForLabel(p.name) ? <BrandLogo label={p.name} height={16} /> : null}
+                {p.name}
+              </CardTitle>
               <div className="mt-1 text-xs">
                 {numbers === null ? (
                   <Skeleton className="h-4 w-40" />
