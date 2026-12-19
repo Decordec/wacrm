@@ -305,13 +305,13 @@ export function Step2SelectAudience({
 
       {brandNumber && audience.type !== 'csv' && (
         <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 text-sm">
+          {/* Locked on: a brand's number only broadcasts to that brand's contacts. */}
           <input
             type="checkbox"
             className="mt-0.5 size-4 accent-[var(--primary)]"
-            checked={audience.brandConfigId === brandNumber.id}
-            onChange={(e) =>
-              onUpdate({ ...audience, brandConfigId: e.target.checked ? brandNumber.id : null })
-            }
+            checked
+            disabled
+            readOnly
           />
           <span>
             <span className="font-medium text-foreground">
