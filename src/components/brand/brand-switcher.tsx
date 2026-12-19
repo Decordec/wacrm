@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ALL_BRANDS, useBrand } from "@/hooks/use-brand";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 /**
  * Header control that picks which brand (WhatsApp number) the app is
@@ -31,7 +32,11 @@ export function BrandSwitcher() {
         className="flex h-9 max-w-[12rem] items-center gap-2 rounded-md border border-border bg-background px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/70 focus:outline-none data-popup-open:bg-muted/70"
         aria-label={t("switcherLabel")}
       >
-        <Store className="size-4 shrink-0 text-muted-foreground" />
+        {brand ? (
+          <BrandLogo label={brand.label} height={16} />
+        ) : (
+          <Store className="size-4 shrink-0 text-muted-foreground" />
+        )}
         <span className="truncate">{brand ? brand.label : t("allBrands")}</span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
@@ -47,6 +52,11 @@ export function BrandSwitcher() {
             className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
           >
             <Check className={`size-4 ${opt.id === brandId ? "opacity-100" : "opacity-0"}`} />
+            {opt.id === ALL_BRANDS ? (
+              <Store className="size-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <BrandLogo label={opt.label} height={16} />
+            )}
             {opt.label}
           </DropdownMenuItem>
         ))}

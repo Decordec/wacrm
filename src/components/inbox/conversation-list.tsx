@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useBrand } from "@/hooks/use-brand";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import {
   CONVERSATION_SELECT,
   matchesContactFilters,
@@ -326,6 +327,7 @@ export function ConversationList({
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
+                {tab.id !== "all" && <BrandLogo label={tab.label} height={14} />}
                 {tab.label}
                 {unread > 0 && (
                   <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground">

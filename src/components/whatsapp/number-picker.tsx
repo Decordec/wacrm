@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
 import { Label } from '@/components/ui/label';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import {
   Select,
   SelectContent,
@@ -89,12 +90,24 @@ export function NumberPicker({
         }}
       >
         <SelectTrigger className="w-full sm:w-72" aria-label={t('fromNumber')}>
-          <SelectValue>{current ? current.label || current.phone_number_id : t('fromNumber')}</SelectValue>
+          <SelectValue>
+            {current ? (
+              <span className="flex items-center gap-2">
+                <BrandLogo label={current.label} height={14} />
+                {current.label || current.phone_number_id}
+              </span>
+            ) : (
+              t('fromNumber')
+            )}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {numbers.map((n) => (
             <SelectItem key={n.id} value={n.id}>
-              {n.label || n.phone_number_id}
+              <span className="flex items-center gap-2">
+                <BrandLogo label={n.label} height={14} />
+                {n.label || n.phone_number_id}
+              </span>
             </SelectItem>
           ))}
         </SelectContent>
