@@ -1135,7 +1135,7 @@
         "estimatedRecipients": "예상 수신자",
         "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요.",
         "brandOnly": "Only {brand} contacts",
-        "brandOnlyHint": "Send only to people who have chatted with this brand's WhatsApp number. Untick to include every contact."
+        "brandOnlyHint": "Each brand's number only broadcasts to that brand's own contacts, so other brands' contacts are never included."
       },
       "personalize": {
         "title": "변수 개인화",

@@ -342,6 +342,14 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
       setProgress(5);
       // Opted-out (for this number) and blocked contacts never receive
       // a broadcast, whatever the audience filter says.
+      // A brand-scoped broadcast always targets the sending brand's own
+      // contacts, never another brand's (Decordec / RMC / Saze Home).
+      if (payload.audience.brandConfigId && payload.whatsappConfigId) {
+        payload = {
+          ...payload,
+          audience: { ...payload.audience, brandConfigId: payload.whatsappConfigId },
+        };
+      }
       const contacts = await resolveAudience({
         ...payload.audience,
         suppressConfigId: payload.whatsappConfigId ?? null,

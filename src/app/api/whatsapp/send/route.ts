@@ -64,7 +64,8 @@ export async function POST(request: Request) {
       interactive_payload,
       reply_to_message_id,
       // Optional: which connected number a contact-page send goes out
-      // from (migration 061). Omitted → the account's default number.
+      // from (migration 061). Omitted → the contact's own brand number
+      // (contacts.brand_config_id), then the account's default number.
       whatsapp_config_id,
     } = body
 
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
       // caller can't open a conversation against someone else's contact.
       const { data: contactRow, error: contactErr } = await supabase
         .from('contacts')
-        .select('id')
+        .select('id, brand_config_id')
         .eq('id', contact_id)
         .eq('account_id', accountId)
         .maybeSingle()
@@ -134,10 +135,14 @@ export async function POST(request: Request) {
         )
       }
 
+      // Each brand's contacts are messaged from that brand's number only:
+      // with no explicit number, use the brand that brought the contact in.
+      const contactBrand =
+        (contactRow as { brand_config_id?: string | null }).brand_config_id ?? null
       const number = await getWhatsAppConfigOrDefault(
         supabase,
         accountId,
-        typeof whatsapp_config_id === 'string' ? whatsapp_config_id : null,
+        typeof whatsapp_config_id === 'string' ? whatsapp_config_id : contactBrand,
         'id'
       )
       if (!number) {
