@@ -31,6 +31,8 @@ import { useCan } from "@/hooks/use-can";
 import { useAuth } from "@/hooks/use-auth";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useTranslations } from "next-intl";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { brandForLabel, brandStageColor } from "@/lib/brand-assets";
 
 // Pipeline creation is admin-class (settings-tier write under
 // the new RLS); deal creation is operational and only requires
@@ -47,6 +49,21 @@ const SPEC_DEFAULT_STAGES = [
   { nameKey: "negotiation", color: "#8b5cf6", position: 3 }, // purple
   { nameKey: "won", color: "#22c55e", position: 4 }, // green
 ] as const;
+
+// Default stages for a new pipeline. A pipeline named for one of the
+// brands (Decordec, RMC Collections, Saze Home) takes that brand's own
+// stage colours instead of the generic set.
+function defaultStagesFor(
+  pipelineName: string,
+  t: (key: string) => string,
+): { name: string; color: string; position: number }[] {
+  const brand = brandForLabel(pipelineName);
+  return SPEC_DEFAULT_STAGES.map((s) => ({
+    name: t(`defaultStages.${s.nameKey}`),
+    color: brand ? brandStageColor(brand, s.position) : s.color,
+    position: s.position,
+  }));
+}
 
 export default function PipelinesPage() {
   const t = useTranslations("Pipelines.page");
@@ -139,13 +156,9 @@ export default function PipelinesPage() {
       return null;
     }
 
-    const stagesPayload = SPEC_DEFAULT_STAGES.map((s) => ({
-      pipeline_id: pipeline.id,
-      name: t(`defaultStages.${s.nameKey}`),
-      color: s.color,
-      position: s.position,
-    }));
-    await supabase.from("pipeline_stages").insert(stagesPayload);
+    const stagesPayload = defaultStagesFor(pipeline.name ?? "", t);
+    const rows = stagesPayload.map((st) => ({ ...st, pipeline_id: pipeline.id }));
+    await supabase.from("pipeline_stages").insert(rows);
 
     return pipeline as Pipeline;
   }, [supabase, accountId, t]);
@@ -290,13 +303,9 @@ export default function PipelinesPage() {
       return;
     }
 
-    const stagesPayload = SPEC_DEFAULT_STAGES.map((s) => ({
-      pipeline_id: pipeline.id,
-      name: t(`defaultStages.${s.nameKey}`),
-      color: s.color,
-      position: s.position,
-    }));
-    await supabase.from("pipeline_stages").insert(stagesPayload);
+    const stagesPayload = defaultStagesFor(pipeline.name ?? "", t);
+    const rows = stagesPayload.map((st) => ({ ...st, pipeline_id: pipeline.id }));
+    await supabase.from("pipeline_stages").insert(rows);
 
     setNewPipelineName("");
     setNewPipelineOpen(false);
@@ -307,6 +316,9 @@ export default function PipelinesPage() {
   }
 
   const selectedPipeline = pipelines.find((p) => p.id === selectedPipelineId);
+  // On a brand's own pipeline the page takes that brand's look: its
+  // logo, heading font and colours (see [data-brand] in globals.css).
+  const brand = view === "board" ? brandForLabel(selectedPipeline?.name) : null;
 
   // From the combined table: jump to the lead's own pipeline and open it.
   const openDealFromAll = (deal: Deal) => {
@@ -333,7 +345,7 @@ export default function PipelinesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-brand={brand?.key}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -342,8 +354,12 @@ export default function PipelinesPage() {
             <DropdownMenuTrigger
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors data-[popup-open]:bg-muted"
             >
-              <GitBranch className="h-4 w-4 text-primary" />
-              <span className="font-semibold">
+              {brand ? (
+                <BrandLogo brand={brand} height={18} />
+              ) : (
+                <GitBranch className="h-4 w-4 text-primary" />
+              )}
+              <span className={brand ? "brand-heading text-base font-semibold" : "font-semibold"}>
                 {view === "all"
                   ? tAll("title")
                   : (selectedPipeline?.name ?? t("selectPipeline"))}
@@ -388,7 +404,11 @@ export default function PipelinesPage() {
                       : "text-popover-foreground"
                   }
                 >
-                  <GitBranch className="mr-2 h-3.5 w-3.5" />
+                  {brandForLabel(p.name) ? (
+                    <BrandLogo label={p.name} height={14} className="mr-2" />
+                  ) : (
+                    <GitBranch className="mr-2 h-3.5 w-3.5" />
+                  )}
                   {p.name}
                 </DropdownMenuItem>
               ))}

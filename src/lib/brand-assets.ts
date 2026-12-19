@@ -21,7 +21,16 @@ export interface BrandIdentity {
   logoOnDark?: string;
   /** Brand colour, used for the fallback monogram. */
   color: string;
+  /**
+   * Stage colours for this brand's pipeline, first stage to last
+   * (New lead → Won), drawn from the brand's own palette.
+   */
+  stageColors: readonly string[];
 }
+
+// Decordec and RMC Collections share one guideline (bronze #9B7746):
+// sand → bronze → deep bronze, ending on green for Won.
+const DECORDEC_STAGES = ["#D2B48C", "#B8925E", "#9B7746", "#6E5230", "#3F6B45"] as const;
 
 export const BRANDS: Record<BrandKey, BrandIdentity> = {
   decordec: {
@@ -30,18 +39,21 @@ export const BRANDS: Record<BrandKey, BrandIdentity> = {
     logo: "https://www.decordec.com/cdn/shop/files/Primary_Black.svg",
     logoOnDark: "https://www.decordec.com/cdn/shop/files/Primary_White.svg",
     color: "#9B7746",
+    stageColors: DECORDEC_STAGES,
   },
   rmc: {
     key: "rmc",
     name: "RMC Collections",
     logo: "https://www.rmccollections.com/uploads/_v/320/rmc-log-new-1789230805.png.webp",
     color: "#9B7746",
+    stageColors: DECORDEC_STAGES,
   },
   saze: {
     key: "saze",
     name: "Saze Home",
     logo: "https://sazehome.com/wp-content/uploads/2026/10/cropped-sazehome_logo.jpg-removebg-preview-e1793350306232.png",
     color: "#0E2A18",
+    stageColors: ["#A79E94", "#B08D57", "#6A5846", "#123F2E", "#0E2A18"],
   },
 };
 
@@ -56,4 +68,13 @@ export function brandForLabel(label: string | null | undefined): BrandIdentity |
   if (/\brmc\b/.test(l) || l.includes("rmc collection")) return BRANDS.rmc;
   if (l.includes("saze")) return BRANDS.saze;
   return null;
+}
+
+/**
+ * Colour for the stage at `position` in a brand's pipeline. Positions
+ * past the palette reuse its last colour.
+ */
+export function brandStageColor(brand: BrandIdentity, position: number): string {
+  const list = brand.stageColors;
+  return list[Math.min(Math.max(0, position), list.length - 1)];
 }
