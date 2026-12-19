@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display, var(--font-sans));
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -264,6 +264,37 @@ html[data-mode="light"] .text-indigo-400 {
 
 /* ---- ACCENT: primary color ---- */
 
+/* Decordec (default): the brand bronze #9B7746. Buttons and links use
+ * a slightly deeper shade (#8A6A3D, 5:1 against white) so white text
+ * on them stays readable; the exact brand colour drives rings, charts
+ * and hover. Dark mode lifts it so it reads on dark surfaces. */
+html[data-theme="decordec"] {
+  --primary: #8a6a3d;
+  --primary-foreground: #ffffff;
+  --primary-hover: #9b7746;
+  --primary-soft: rgb(155 119 70 / 0.12);
+  --primary-soft-2: rgb(155 119 70 / 0.22);
+  --ring: #9b7746;
+  --chart-1: #9b7746;
+  --chart-2: #0e2a18;
+  --sidebar-primary: #8a6a3d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #9b7746;
+}
+html[data-theme="decordec"][data-mode="dark"] {
+  --primary: #c9a16a;
+  --primary-foreground: #1f160b;
+  --primary-hover: #d8b583;
+  --primary-soft: rgb(201 161 106 / 0.14);
+  --primary-soft-2: rgb(201 161 106 / 0.24);
+  --ring: #c9a16a;
+  --chart-1: #c9a16a;
+  --chart-2: #7fb38f;
+  --sidebar-primary: #c9a16a;
+  --sidebar-primary-foreground: #1f160b;
+  --sidebar-ring: #c9a16a;
+}
+
 :root,
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
@@ -341,10 +372,28 @@ html[data-theme="rose"] {
   body {
     @apply bg-background text-foreground;
   }
+  /* Brand headings: Fraunces (Decordec / RMC guideline). Body text
+   * stays on the sans font for readability in dense CRM screens. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
   }
   html {
     @apply font-sans;
   }
+}
+/* Workspace logo: black artwork in light mode, white in dark mode. */
+.logo-on-dark {
+  display: none;
+}
+html[data-mode="dark"] .logo-on-light {
+  display: none;
+}
+html[data-mode="dark"] .logo-on-dark {
+  display: inline;
 }

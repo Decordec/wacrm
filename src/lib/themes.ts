@@ -14,6 +14,7 @@
  */
 
 export const THEME_IDS = [
+  "decordec",
   "violet",
   "emerald",
   "cobalt",
@@ -23,9 +24,12 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "violet";
+// Decordec's brand guideline (bronze #9B7746) is the workspace default.
+export const DEFAULT_THEME: ThemeId = "decordec";
 
-export const STORAGE_KEY = "wacrm.theme";
+// Bumped (".v2") when the default became the Decordec brand theme, so
+// browsers that kept the old violet default start on the brand colour.
+export const STORAGE_KEY = "wacrm.theme.v2";
 
 /**
  * MODE — the light/dark dimension, orthogonal to the accent theme.
@@ -72,9 +76,15 @@ export interface ThemeMeta {
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
   {
+    id: "decordec",
+    name: "Decordec",
+    tagline: "Brand bronze from the Decordec and RMC guidelines.",
+    swatch: "#9b7746",
+  },
+  {
     id: "violet",
     name: "Violet",
-    tagline: "The default — confident, slightly playful.",
+    tagline: "Confident, slightly playful.",
     swatch: "oklch(0.526 0.247 293)",
   },
   {
