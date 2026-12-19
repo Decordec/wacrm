@@ -93,7 +93,7 @@ function LoginPageInner() {
               <UsersRound className="h-6 w-6 text-primary" />
             </div>
           ) : (
-            <WorkspaceLogo height={40} className="mb-3" />
+            <WorkspaceLogo height={76} className="mx-auto mb-1" />
           )}
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t('titleAccept') : t('titleWelcome')}

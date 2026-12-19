@@ -189,7 +189,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
           <Link href="/dashboard" className="flex items-center gap-2" aria-label={t("title")}>
-            <WorkspaceLogo height={26} />
+            <WorkspaceLogo height={46} className="-my-1" />
             <span className="rounded-md bg-primary-soft px-1.5 py-0.5 font-heading text-xs font-semibold tracking-wide text-primary">
               CRM
             </span>
