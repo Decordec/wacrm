@@ -195,6 +195,12 @@ export const RATE_LIMITS = {
   whatsappHealth: { limit: 30, windowMs: 60_000 },
   whatsappMedia: { limit: 240, windowMs: 60_000 },
   automationTrigger: { limit: 30, windowMs: 60_000 },
+  /** Public website lead intake, per IP. A visitor submits a form a
+   *  handful of times at most; 20/min bounds a bot hammering a form. */
+  leadIntake: { limit: 20, windowMs: 60_000 },
+  /** Email tracking pixels and links, per IP. Mail clients prefetch
+   *  images in bursts, so this is generous. */
+  emailTracking: { limit: 300, windowMs: 60_000 },
 } as const;
 
 /** Test-only helper. Clears the in-memory state so unit tests don't

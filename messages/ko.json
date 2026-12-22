@@ -28,6 +28,8 @@
     "automations": "자동화",
     "flows": "플로우",
     "aiAgents": "AI 에이전트",
+    "leads": "Leads",
+    "campaigns": "Email campaigns",
     "settings": "설정",
     "beta": "베타",
     "unreadConversations": "읽지 않은 대화 {count}건",
@@ -2255,7 +2257,8 @@
       "deals": "딜 & 통화",
       "inbox": "인박스",
       "members": "팀원",
-      "api": "API 키"
+      "api": "API 키",
+      "brands": "Brands & lead forms"
     },
     "groups": {
       "account": "계정",

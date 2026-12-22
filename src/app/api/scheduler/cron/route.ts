@@ -5,9 +5,11 @@ import {
   autoResolveConversations,
   runDueScheduledBroadcast,
 } from '@/lib/broadcasts/scheduler'
+import { runEmailCampaigns } from '@/lib/email/runner'
 
 /**
- * GET /api/scheduler/cron — sends due scheduled broadcasts and closes
+ * GET /api/scheduler/cron — sends due scheduled broadcasts, email
+ * campaigns (src/lib/email/runner.ts) and closes
  * quiet conversations per number. Hit every minute by Supabase pg_cron
  * (see docs/scheduler.md), alongside /api/automations/cron and
  * /api/flows/cron. Same shared secret: `x-cron-secret` must equal
@@ -34,5 +36,9 @@ export async function GET(request: Request) {
     return 0
   })
   const broadcast = await runDueScheduledBroadcast(admin)
-  return NextResponse.json({ autoResolved, broadcast })
+  const email = await runEmailCampaigns(admin, new URL(request.url).origin).catch((err) => {
+    console.error('[scheduler] email campaigns threw:', err)
+    return null
+  })
+  return NextResponse.json({ autoResolved, broadcast, email })
 }
