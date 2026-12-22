@@ -104,11 +104,15 @@ export async function sendBrandEmail(
     return body.id ?? null;
   }
 
+  // Google shows app passwords in four groups ("abcd efgh ijkl mnop");
+  // people paste them with the spaces, so drop whitespace for Gmail.
+  const isGmail = /(^|\.)(gmail|googlemail)\.com$/i.test(brand.smtp_host ?? '');
+  const pass = isGmail ? secret.replace(/\s+/g, '') : secret;
   const transport = nodemailer.createTransport({
     host: brand.smtp_host!,
     port: brand.smtp_port!,
     secure: brand.smtp_secure,
-    auth: { user: brand.smtp_username || brand.email_from_address!, pass: secret },
+    auth: { user: brand.smtp_username || brand.email_from_address!, pass },
     connectionTimeout: 15_000,
     socketTimeout: 30_000,
   });
