@@ -43,6 +43,7 @@ describe('parseSubmission', () => {
     expect(lead.phone).toBe('+91 99999 11111');
     expect(lead.lead_channel).toBe('Contact Form');
     expect(lead.page_url).toBe('https://sazehome.com/contact/');
+    expect(lead.extra).toEqual({});
   });
 
   it('reads Elementor simple (label-keyed) form bodies and Shopify contact[] names', () => {
