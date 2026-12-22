@@ -98,7 +98,20 @@ export async function resolveAudience(
   }
 
   // 2. Other contacts of this brand (only when no lead filter is set).
+  //    A contact whose only leads for this brand are marked junk stays out.
   if (!leadFiltered) {
+    const junk = await pageAll<{ contact_id: string | null; email: string | null }>((from, to) =>
+      db
+        .from('leads')
+        .select('contact_id, email')
+        .eq('account_id', accountId)
+        .eq('brand_id', brand.id)
+        .eq('status', 'junk')
+        .range(from, to),
+    );
+    const junkContacts = new Set(junk.map((j) => j.contact_id).filter((id): id is string => !!id && !contactIds.has(id)));
+    const junkEmails = new Set(junk.map((j) => j.email?.trim().toLowerCase()).filter((e): e is string => !!e && !byEmail.has(e)));
+
     const ors = [`lead_brand_id.eq.${brand.id}`];
     if (brand.whatsapp_config_id) ors.push(`brand_config_id.eq.${brand.whatsapp_config_id}`);
     const contacts = await pageAll<ContactRow>((from, to) =>
@@ -114,6 +127,7 @@ export async function resolveAudience(
     for (const c of contacts) {
       if (!validEmail(c.email)) continue;
       const key = c.email.trim().toLowerCase();
+      if (junkContacts.has(c.id) || junkEmails.has(key)) continue;
       contactIds.add(c.id);
       const existing = byEmail.get(key);
       if (existing) {

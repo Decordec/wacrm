@@ -99,9 +99,10 @@ export function flattenSubmission(body: unknown): Map<string, string> {
     for (const [id, raw] of Object.entries(fields as Record<string, unknown>)) {
       if (raw && typeof raw === 'object' && 'value' in (raw as Record<string, unknown>)) {
         const f = raw as Record<string, unknown>;
+        // Key by the field's label; fall back to its id only when it has none,
+        // so one field isn't stored twice.
         const title = typeof f.title === 'string' && f.title.trim() ? f.title : id;
         put(title, f.value);
-        put(id, f.value);
       } else {
         put(id, raw);
       }
