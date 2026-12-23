@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { FileText, Loader2, Mail, Plus, Trash2 } from 'lucide-react';
+import { Copy, FileText, Loader2, Mail, Plus, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/use-auth';
+import { useBrand } from '@/hooks/use-brand';
 import { useCan } from '@/hooks/use-can';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,8 @@ import {
   type EmailTemplateRecord,
 } from '@/lib/leads/types';
 import { previewHtml, STATUS_LABEL } from '@/components/campaigns/preview';
+import { EmailBuilder, themeFor } from '@/components/campaigns/email-builder';
+import { parseBlocks, renderBlocks, STARTER_LAYOUTS, type EmailBlock } from '@/lib/email/blocks';
 
 const selectClass =
   'h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -59,13 +62,15 @@ export default function CampaignsPage() {
 
   const [tab, setTab] = useState<'campaigns' | 'templates'>('campaigns');
   const [brands, setBrands] = useState<BrandLite[]>([]);
-  const [brandId, setBrandId] = useState('all');
+  // Follows the brand picked in the header (shared across pages).
+  const { crmBrandId: brandId, setCrmBrandId: setBrandId } = useBrand();
   const [campaigns, setCampaigns] = useState<EmailCampaignRecord[]>([]);
   const [templates, setTemplates] = useState<EmailTemplateRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [editing, setEditing] = useState<EmailTemplateRecord | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   const load = useCallback(async () => {
     const [b, c, t] = await Promise.all([
@@ -107,17 +112,18 @@ export default function CampaignsPage() {
     else await load();
   }
 
-  async function newTemplate() {
-    const brand = brands.find((b) => b.id === brandId) ?? brands[0];
-    if (!brand || !accountId) return;
+  async function createTemplate(brand: BrandLite, layoutKey: string) {
+    if (!accountId) return;
+    const layout = STARTER_LAYOUTS.find((l) => l.key === layoutKey);
+    const theme = themeFor(brand);
     const { data, error } = await supabase
       .from('email_templates')
       .insert({
         account_id: accountId,
         brand_id: brand.id,
-        name: `${brand.name} - Base Template`,
-        subject: `News from ${brand.name}`,
-        html: baseTemplateHtml(brand),
+        name: layout ? `${brand.name} - ${layout.name}` : `${brand.name} - Base Template`,
+        subject: layout ? layout.subject(brand.name) : `News from ${brand.name}`,
+        html: layout ? renderBlocks(layout.blocks(theme), theme) : baseTemplateHtml(brand),
       })
       .select('*')
       .single();
@@ -125,8 +131,26 @@ export default function CampaignsPage() {
       toast.error(error.message);
       return;
     }
+    setGalleryOpen(false);
     await load();
     setEditing(data as EmailTemplateRecord);
+  }
+
+  async function duplicateTemplate(t: EmailTemplateRecord) {
+    if (!accountId) return;
+    const { error } = await supabase.from('email_templates').insert({
+      account_id: accountId,
+      brand_id: t.brand_id,
+      name: `${t.name} (copy)`.slice(0, 200),
+      subject: t.subject,
+      preheader: t.preheader,
+      html: t.html,
+    });
+    if (error) toast.error(error.message);
+    else {
+      toast.success('Template copied');
+      await load();
+    }
   }
 
   if (missing) {
@@ -154,7 +178,7 @@ export default function CampaignsPage() {
               <Plus className="size-4" /> New campaign
             </Button>
           ) : (
-            <Button onClick={newTemplate} disabled={!brands.length}>
+            <Button onClick={() => setGalleryOpen(true)} disabled={!brands.length}>
               <Plus className="size-4" /> New template
             </Button>
           )
@@ -256,7 +280,7 @@ export default function CampaignsPage() {
           {shownTemplates.length === 0 ? (
             <Card className="sm:col-span-2 lg:col-span-3">
               <CardContent className="flex flex-col items-center gap-2 p-10 text-center text-sm text-muted-foreground">
-                <FileText className="size-8" /> No templates yet. “New template” starts from a base layout for the brand.
+                <FileText className="size-8" /> No templates yet. “New template” lets you pick a ready layout (welcome, new collection, offer, newsletter, trade show, plain letter) in the brand&apos;s colours.
               </CardContent>
             </Card>
           ) : null}
@@ -274,6 +298,9 @@ export default function CampaignsPage() {
                 {canEdit ? (
                   <div className="flex gap-1">
                     <Button size="sm" variant="outline" onClick={() => setEditing(t)}>Edit</Button>
+                    <Button size="sm" variant="ghost" onClick={() => void duplicateTemplate(t)} aria-label="Duplicate template">
+                      <Copy className="size-4" />
+                    </Button>
                     <Button size="sm" variant="ghost" onClick={() => void deleteTemplate(t)}>
                       <Trash2 className="size-4" />
                     </Button>
@@ -293,6 +320,14 @@ export default function CampaignsPage() {
         templates={templates}
         defaultBrand={brandId === 'all' ? brands[0]?.id ?? '' : brandId}
         onCreated={(id) => router.push(`/campaigns/${id}`)}
+      />
+
+      <TemplateGallery
+        open={galleryOpen}
+        onOpenChange={setGalleryOpen}
+        brands={brands}
+        defaultBrand={brandId === 'all' ? brands[0]?.id ?? '' : brandId}
+        onPick={(b, layout) => void createTemplate(b, layout)}
       />
 
       <TemplateDialog
@@ -409,8 +444,17 @@ function TemplateDialog({
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [draft, setDraft] = useState<EmailTemplateRecord | null>(template);
+  const [blocks, setBlocks] = useState<EmailBlock[] | null>(() => (template ? parseBlocks(template.html) : null));
+  const [mode, setMode] = useState<'visual' | 'html'>(() => (template && parseBlocks(template.html) ? 'visual' : 'html'));
   if (!draft) return null;
-  const brandName = brands.find((b) => b.id === draft.brand_id)?.name ?? '';
+  const brand = brands.find((b) => b.id === draft.brand_id);
+  const brandName = brand?.name ?? '';
+  const theme = themeFor(brand);
+
+  function setBlocksAndHtml(next: EmailBlock[]) {
+    setBlocks(next);
+    setDraft((d) => (d ? { ...d, html: renderBlocks(next, themeFor(brands.find((b) => b.id === d.brand_id))) } : d));
+  }
 
   async function save() {
     if (!draft) return;
@@ -464,17 +508,105 @@ function TemplateDialog({
               <Label className="text-xs text-muted-foreground">Preview text</Label>
               <Input value={draft.preheader ?? ''} onChange={(e) => setDraft({ ...draft, preheader: e.target.value })} />
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">HTML</Label>
-              <Textarea rows={16} className="font-mono text-xs" value={draft.html} onChange={(e) => setDraft({ ...draft, html: e.target.value })} />
+            <div className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
+              {(['visual', 'html'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => {
+                    if (m === 'visual' && !blocks) {
+                      if (!window.confirm('Start the visual editor from a blank layout? Your current HTML will be replaced when you edit blocks.')) return;
+                      setBlocksAndHtml(STARTER_LAYOUTS[0].blocks(theme));
+                    }
+                    setMode(m);
+                  }}
+                  className={cn('flex-1 rounded-md px-3 py-1', mode === m ? 'bg-background shadow-sm' : 'text-muted-foreground')}
+                >
+                  {m === 'visual' ? 'Visual editor' : 'HTML'}
+                </button>
+              ))}
             </div>
+            {mode === 'visual' && blocks ? (
+              <EmailBuilder blocks={blocks} theme={theme} onChange={setBlocksAndHtml} />
+            ) : (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">HTML (editing here leaves the visual editor)</Label>
+                <Textarea
+                  rows={16}
+                  className="font-mono text-xs"
+                  value={draft.html}
+                  onChange={(e) => {
+                    setBlocks(null);
+                    setDraft({ ...draft, html: e.target.value });
+                  }}
+                />
+              </div>
+            )}
           </div>
-          <iframe title="Preview" className="h-[560px] w-full rounded-md border bg-white" srcDoc={previewHtml(draft.html, brandName)} sandbox="" />
+          <iframe title="Preview" className="sticky top-0 h-[640px] w-full rounded-md border bg-white" srcDoc={previewHtml(draft.html, brandName)} sandbox="" />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={save}>Save template</Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TemplateGallery({
+  open,
+  onOpenChange,
+  brands,
+  defaultBrand,
+  onPick,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  brands: BrandLite[];
+  defaultBrand: string;
+  onPick: (brand: BrandLite, layoutKey: string) => void;
+}) {
+  const [brandId, setBrandId] = useState(defaultBrand);
+  const brand = brands.find((b) => b.id === (brandId || defaultBrand)) ?? brands[0];
+  const theme = themeFor(brand);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
+        <DialogHeader>
+          <DialogTitle>New email template</DialogTitle>
+          <DialogDescription>Pick a layout. It opens in the visual editor in the brand&apos;s colours and logo.</DialogDescription>
+        </DialogHeader>
+        <div className="flex items-center gap-2">
+          <Label className="text-xs text-muted-foreground">Brand</Label>
+          <select className={cn(selectClass, 'w-56')} value={brand?.id ?? ''} onChange={(e) => setBrandId(e.target.value)}>
+            {brands.map((b) => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {STARTER_LAYOUTS.map((l) => (
+            <button
+              key={l.key}
+              type="button"
+              disabled={!brand}
+              onClick={() => brand && onPick(brand, l.key)}
+              className="overflow-hidden rounded-lg border text-left transition-shadow hover:shadow-md"
+            >
+              <iframe
+                title={l.name}
+                className="pointer-events-none h-40 w-full border-b bg-white"
+                srcDoc={previewHtml(renderBlocks(l.blocks(theme), theme), brand?.name ?? '')}
+                sandbox=""
+              />
+              <div className="p-3">
+                <div className="text-sm font-medium">{l.name}</div>
+                <div className="text-xs text-muted-foreground">{l.description}</div>
+              </div>
+            </button>
+          ))}
+        </div>
       </DialogContent>
     </Dialog>
   );

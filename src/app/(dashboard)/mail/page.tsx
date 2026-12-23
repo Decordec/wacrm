@@ -19,6 +19,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useBrand } from '@/hooks/use-brand';
 import { useCan } from '@/hooks/use-can';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -91,7 +92,8 @@ export default function MailPage() {
   const [missing, setMissing] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
-  const [brandId, setBrandId] = useState('all');
+  // Follows the brand picked in the header (shared across pages).
+  const { crmBrandId: brandId, setCrmBrandId: setBrandId } = useBrand();
   const [category, setCategory] = useState<InboxCategory | 'all'>('lead');
   const [status, setStatus] = useState<'open' | 'done' | 'archived' | 'any'>('open');
   const [query, setQuery] = useState('');

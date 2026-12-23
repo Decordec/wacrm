@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { BrandLogo } from '@/components/brand/brand-logo'
 import { brandForLabel } from '@/lib/brand-assets'
+import { useBrand } from '@/hooks/use-brand'
 import { Skeleton } from './skeleton'
 
 interface NumberRow {
@@ -45,7 +46,13 @@ export function PipelinesOverview({
   const [numbers, setNumbers] = useState<NumberRow[] | null>(null)
   const [counts, setCounts] = useState<PeriodCounts | null>(null)
 
-  const pipelines = data?.pipeline.pipelines ?? []
+  const { crmBrand } = useBrand()
+  const allPipelines = data?.pipeline.pipelines ?? []
+  // With a brand picked in the header, show only that brand's pipeline.
+  const pipelines =
+    crmBrand?.pipeline_id && allPipelines.some((p) => p.id === crmBrand.pipeline_id)
+      ? allPipelines.filter((p) => p.id === crmBrand.pipeline_id)
+      : allPipelines
   const pipelineKey = pipelines.map((p) => p.id).join(',')
   const periodStart = data?.periodStart ?? null
 

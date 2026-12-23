@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- logos come from each brand's own site */
 import { useState } from "react";
 
-import { brandForLabel, type BrandIdentity } from "@/lib/brand-assets";
+import { BRANDS, brandForLabel, type BrandIdentity } from "@/lib/brand-assets";
 import { cn } from "@/lib/utils";
 
 interface BrandLogoProps {
@@ -95,6 +95,21 @@ export function WorkspaceLogo({ height = 28, className }: { height?: number; cla
         style={{ height, width: "auto" }}
         onError={() => setFailed(true)}
       />
+    </span>
+  );
+}
+
+/**
+ * The CRM's own mark: all three businesses side by side (Decordec,
+ * RMC Collections, Saze Home), so no single brand stands for the whole
+ * workspace.
+ */
+export function GroupLogo({ height = 18, className }: { height?: number; className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1", className)} aria-label="Decordec, RMC Collections, Saze Home">
+      {(["decordec", "rmc", "saze"] as const).map((k) => (
+        <BrandLogo key={k} brand={BRANDS[k]} height={height} />
+      ))}
     </span>
   );
 }

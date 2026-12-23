@@ -19,6 +19,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const to = (body.to ?? '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return NextResponse.json({ error: 'Enter a valid email address' }, { status: 400 });
 
+    // Agents may only test-send to a team member's address, so a test
+    // can't be used to mail anyone from the brand's mailbox. Admins
+    // can send a test anywhere.
+    if (ctx.role !== 'admin' && ctx.role !== 'owner') {
+      const { data: member } = await ctx.supabase
+        .from('profiles')
+        .select('id')
+        .eq('account_id', ctx.accountId)
+        .ilike('email', to.replace(/[%_\\]/g, (ch) => `\\${ch}`))
+        .limit(1);
+      if (!member?.length) {
+        return NextResponse.json({ error: 'Send tests to a team member’s own email address' }, { status: 403 });
+      }
+    }
+
     const { data: c } = await ctx.supabase
       .from('email_campaigns')
       .select('brand_id, subject, preheader, html')

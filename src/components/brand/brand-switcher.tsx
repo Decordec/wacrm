@@ -13,17 +13,27 @@ import { ALL_BRANDS, useBrand } from "@/hooks/use-brand";
 import { BrandLogo } from "@/components/brand/brand-logo";
 
 /**
- * Header control that picks which brand (WhatsApp number) the app is
- * showing. Hidden when only one number is connected.
+ * Header control that picks which business the app is showing
+ * (Decordec, RMC Collections, Saze Home). Picking one also scopes the
+ * WhatsApp screens to that business's number. Accounts without the
+ * brands table fall back to picking a WhatsApp number.
  */
 export function BrandSwitcher() {
   const t = useTranslations("Brand");
-  const { brands, brandId, setBrandId, brand, multiBrand } = useBrand();
-  if (!multiBrand) return null;
+  const ctx = useBrand();
+  const useCrm = ctx.crmBrands.length > 1;
+  if (!useCrm && !ctx.multiBrand) return null;
 
+  const brandId = useCrm ? ctx.crmBrandId : ctx.brandId;
+  const setBrandId = useCrm ? ctx.setCrmBrandId : ctx.setBrandId;
+  const brand = useCrm
+    ? ctx.crmBrand && { id: ctx.crmBrand.id, label: ctx.crmBrand.name }
+    : ctx.brand;
   const options = [
     { id: ALL_BRANDS, label: t("allBrands") },
-    ...brands.map((b) => ({ id: b.id, label: b.label })),
+    ...(useCrm
+      ? ctx.crmBrands.map((b) => ({ id: b.id, label: b.name }))
+      : ctx.brands.map((b) => ({ id: b.id, label: b.label }))),
   ];
 
   return (
