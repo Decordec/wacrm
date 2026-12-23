@@ -28,6 +28,7 @@ import {
   Zap,
   Mail,
   UserPlus,
+  Inbox,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -101,6 +102,7 @@ const navItems: NavItem[] = [
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/campaigns", labelKey: "campaigns", icon: Mail },
+  { href: "/mail", labelKey: "mail", icon: Inbox },
   { href: "/automations", labelKey: "automations", icon: Zap },
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },

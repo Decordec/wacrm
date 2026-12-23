@@ -88,6 +88,7 @@ async function resolveContact(
   ownerUserId: string,
   lead: ParsedLead,
   phone: string | null,
+  contactSource: 'website' | 'email' = 'website',
 ): Promise<{ id: string; created: boolean }> {
   let existing: { id: string; name?: string | null; email?: string | null; company?: string | null; lead_brand_id?: string | null } | null = null;
   if (phone) {
@@ -119,7 +120,7 @@ async function resolveContact(
     name: lead.name ?? lead.email ?? phone ?? 'Website lead',
     email: lead.email,
     company: lead.company,
-    source: 'website',
+    source: contactSource,
     lead_brand_id: brand.id,
   };
   const { data, error } = await db.from('contacts').insert(insert).select('id').single();
@@ -134,9 +135,9 @@ async function resolveContact(
   return { id: data.id as string, created: true };
 }
 
-function enquiryText(lead: ParsedLead, formName: string): string {
+function enquiryText(lead: ParsedLead, formName: string, source: 'Website' | 'Email' = 'Website'): string {
   const lines = [
-    `Website enquiry (${formName})`,
+    `${source === 'Email' ? 'Email enquiry' : 'Website enquiry'} (${formName})`,
     lead.lead_type ? `Type: ${lead.lead_type}` : null,
     lead.lead_channel ? `Channel: ${lead.lead_channel}` : null,
     lead.company ? `Company: ${lead.company}` : null,
@@ -236,25 +237,32 @@ async function findDuplicateLead(
   return (data?.[0]?.id as string) ?? null;
 }
 
+export interface IngestOptions {
+  /** "Website" (default) for form posts, "Email" for leads made from the inbox. */
+  source?: 'Website' | 'Email';
+}
+
 export async function ingestLead(
   db: SupabaseClient,
-  form: LeadFormRow,
+  form: LeadFormRow | null,
   brand: BrandRow,
   lead: ParsedLead,
+  opts: IngestOptions = {},
 ): Promise<IntakeResult> {
+  const source = opts.source ?? 'Website';
   const phone = normalizeLeadPhone(lead.phone, brand.default_country_code);
   if (!lead.email && !phone) {
     throw new IntakeError('A lead needs an email address or a phone number', 422);
   }
 
-  lead.lead_channel = lead.lead_channel ?? form.default_channel;
-  lead.lead_type = lead.lead_type ?? form.default_lead_type;
+  lead.lead_channel = lead.lead_channel ?? form?.default_channel ?? null;
+  lead.lead_type = lead.lead_type ?? form?.default_lead_type ?? null;
 
   const duplicateOf = await findDuplicateLead(db, brand, lead.email, phone);
   const ownerUserId = await auditUserId(db, brand.account_id);
-  const contact = await resolveContact(db, brand, ownerUserId, lead, phone);
+  const contact = await resolveContact(db, brand, ownerUserId, lead, phone, source === 'Email' ? 'email' : 'website');
 
-  const note = enquiryText(lead, form.name);
+  const note = enquiryText(lead, form?.name ?? `${brand.name} mailbox`, source);
   const dealId = await resolveDeal(db, brand, ownerUserId, contact.id, lead, note);
 
   await db.from('contact_notes').insert({
@@ -269,7 +277,7 @@ export async function ingestLead(
     .insert({
       account_id: brand.account_id,
       brand_id: brand.id,
-      lead_form_id: form.id,
+      lead_form_id: form?.id ?? null,
       contact_id: contact.id,
       deal_id: dealId,
       name: lead.name,
@@ -279,7 +287,7 @@ export async function ingestLead(
       country: lead.country,
       city: lead.city,
       message: lead.message,
-      lead_source: 'Website',
+      lead_source: source,
       lead_channel: lead.lead_channel,
       lead_type: lead.lead_type,
       page_url: lead.page_url,
@@ -299,6 +307,7 @@ export async function ingestLead(
     throw new IntakeError('Could not save the lead', 500);
   }
 
+  if (form) {
   const { data: counts } = await db
     .from('lead_forms')
     .select('submission_count')
@@ -311,6 +320,7 @@ export async function ingestLead(
       last_submission_at: new Date().toISOString(),
     })
     .eq('id', form.id);
+  }
 
   return { leadId: data.id as string, contactId: contact.id, dealId, duplicate: duplicateOf != null };
 }

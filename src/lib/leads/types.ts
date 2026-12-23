@@ -19,10 +19,17 @@ export interface BrandRecord {
   has_email_secret: boolean;
   email_daily_limit: number;
   email_footer: string | null;
+  inbox_enabled: boolean;
+  inbox_auto_lead: boolean;
+  imap_host: string | null;
+  imap_port: number;
+  imap_username: string | null;
+  inbox_last_sync_at: string | null;
+  inbox_last_error: string | null;
 }
 
 export const BRAND_COLUMNS =
-  'id, name, website, pipeline_id, whatsapp_config_id, owner_profile_id, default_country_code, email_provider, email_from_name, email_from_address, email_reply_to, smtp_host, smtp_port, smtp_secure, smtp_username, has_email_secret, email_daily_limit, email_footer';
+  'id, name, website, pipeline_id, whatsapp_config_id, owner_profile_id, default_country_code, email_provider, email_from_name, email_from_address, email_reply_to, smtp_host, smtp_port, smtp_secure, smtp_username, has_email_secret, email_daily_limit, email_footer, inbox_enabled, inbox_auto_lead, imap_host, imap_port, imap_username, inbox_last_sync_at, inbox_last_error';
 
 export interface LeadFormRecord {
   id: string;

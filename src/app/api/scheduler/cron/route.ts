@@ -6,6 +6,7 @@ import {
   runDueScheduledBroadcast,
 } from '@/lib/broadcasts/scheduler'
 import { runEmailCampaigns } from '@/lib/email/runner'
+import { runInboxSync } from '@/lib/inbox/sync'
 
 /**
  * GET /api/scheduler/cron — sends due scheduled broadcasts, email
@@ -40,5 +41,9 @@ export async function GET(request: Request) {
     console.error('[scheduler] email campaigns threw:', err)
     return null
   })
-  return NextResponse.json({ autoResolved, broadcast, email })
+  const inbox = await runInboxSync(admin, 60_000).catch((err) => {
+    console.error('[scheduler] inbox sync threw:', err)
+    return null
+  })
+  return NextResponse.json({ autoResolved, broadcast, email, inbox })
 }

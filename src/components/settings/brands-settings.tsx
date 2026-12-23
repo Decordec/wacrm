@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Building2, Copy, KeyRound, Loader2, Mail, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { Building2, Copy, Inbox, KeyRound, Loader2, Mail, Plus, PlugZap, RefreshCw, Send, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -304,6 +304,7 @@ function BrandCard({
   const [testTo, setTestTo] = useState(myEmail);
   const [testing, setTesting] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [inboxTesting, setInboxTesting] = useState(false);
 
   useEffect(() => setDraft(brand), [brand]);
   useEffect(() => setTestTo((t) => t || myEmail), [myEmail]);
@@ -330,6 +331,11 @@ function BrandCard({
         smtp_username: draft.smtp_username ?? '',
         email_daily_limit: draft.email_daily_limit,
         email_footer: draft.email_footer ?? '',
+        inbox_enabled: draft.inbox_enabled,
+        inbox_auto_lead: draft.inbox_auto_lead,
+        imap_host: draft.imap_host ?? '',
+        imap_port: draft.imap_port ?? 993,
+        imap_username: draft.imap_username ?? '',
       };
       if (secret) body.email_secret = secret;
       await api(`/api/brands/${brand.id}`, 'PATCH', body);
@@ -352,6 +358,18 @@ function BrandCard({
       toast.error(err instanceof Error ? err.message : 'Test failed');
     } finally {
       setTesting(false);
+    }
+  }
+
+  async function testInbox() {
+    setInboxTesting(true);
+    try {
+      const r = (await api(`/api/brands/${brand.id}/inbox-test`, 'POST')) as { messages?: number };
+      toast.success(`Mailbox login works: ${r.messages ?? 0} emails in the inbox`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Mailbox test failed');
+    } finally {
+      setInboxTesting(false);
     }
   }
 
@@ -535,6 +553,56 @@ function BrandCard({
             <Textarea rows={2} value={draft.email_footer ?? ''} disabled={!editable} onChange={(e) => set('email_footer', e.target.value)} />
           </Field>
           <p className="text-xs text-muted-foreground">An unsubscribe link is always added. Unsubscribing from {brand.name} does not unsubscribe from other brands.</p>
+        </section>
+
+        {/* Email inbox */}
+        <section className="space-y-3">
+          <h4 className="flex items-center gap-2 text-sm font-semibold">
+            <Inbox className="size-4" /> Email inbox
+          </h4>
+          <p className="text-xs text-muted-foreground">
+            Copies every new email in this mailbox into Email inbox, where it is sorted into lead, customer, supplier or
+            other. Read-only: nothing is deleted, moved or marked read in the mailbox. Uses the same mailbox password as
+            sending (for Google Workspace, an app password).
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.inbox_enabled} disabled={!editable} onChange={(e) => set('inbox_enabled', e.target.checked)} />
+            Read this brand&apos;s mailbox into the CRM
+          </label>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="IMAP server">
+              <Input
+                value={draft.imap_host ?? ''}
+                placeholder={/gmail/i.test(draft.smtp_host ?? '') ? 'imap.gmail.com' : 'imap.hostinger.com'}
+                disabled={!editable}
+                onChange={(e) => set('imap_host', e.target.value)}
+              />
+            </Field>
+            <Field label="Port">
+              <Input type="number" value={draft.imap_port ?? 993} disabled={!editable} onChange={(e) => set('imap_port', Number(e.target.value) || 993)} />
+            </Field>
+            <Field label="Mailbox (if not the sending user)">
+              <Input
+                value={draft.imap_username ?? ''}
+                placeholder={draft.smtp_username || draft.email_from_address || 'info@yourdomain.com'}
+                disabled={!editable}
+                onChange={(e) => set('imap_username', e.target.value)}
+              />
+            </Field>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.inbox_auto_lead} disabled={!editable} onChange={(e) => set('inbox_auto_lead', e.target.checked)} />
+            Make a lead automatically when an email is sorted as a lead (otherwise one click in Email inbox)
+          </label>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span>Last checked: {fmt(brand.inbox_last_sync_at)}</span>
+            {brand.inbox_last_error ? <span className="text-destructive">Problem: {brand.inbox_last_error}</span> : null}
+            {editable ? (
+              <Button variant="outline" size="sm" disabled={inboxTesting || !brand.imap_host} onClick={testInbox}>
+                {inboxTesting ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />} Test mailbox login
+              </Button>
+            ) : null}
+          </div>
         </section>
 
         {editable ? (
