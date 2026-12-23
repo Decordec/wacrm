@@ -69,6 +69,9 @@ async function readBody(request: Request): Promise<unknown> {
 function originAllowed(origin: string | null, allowed: string[]): boolean {
   if (!origin) return true; // server-to-server post (PHP, Elementor)
   if (!allowed.length) return false;
+  // Sandboxed scripts such as a Shopify custom pixel send the opaque origin
+  // "null"; a form accepts them only when its list holds "null".
+  if (origin === 'null') return allowed.includes('null');
   const o = origin.toLowerCase().replace(/\/$/, '');
   return allowed.some((a) => a.toLowerCase().replace(/\/$/, '') === o);
 }
@@ -91,6 +94,7 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (!form || !form.active) return json({ ok: false, error: 'Unknown form' }, 401, origin);
     if (!originAllowed(origin, (form.allowed_origins as string[]) ?? [])) {
+      console.warn(`[api/leads/intake] origin not allowed for form ${form.id}: ${(origin ?? "").slice(0, 120)}`);
       return json({ ok: false, error: 'Origin not allowed' }, 403, origin);
     }
 
