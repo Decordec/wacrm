@@ -14,6 +14,8 @@ function str(v: unknown, max: number): string | null {
 }
 
 export function normalizeOrigin(raw: string): string | null {
+  // "null" is the origin sandboxed scripts send (e.g. a Shopify custom pixel).
+  if (raw.trim().toLowerCase() === 'null') return 'null';
   try {
     const u = new URL(raw.trim());
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
