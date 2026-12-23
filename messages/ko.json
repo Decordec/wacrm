@@ -650,7 +650,9 @@
         "import": "가져옴",
         "manual": "직접 추가",
         "api": "API로 추가",
-        "broadcast_csv": "브로드캐스트 CSV"
+        "broadcast_csv": "브로드캐스트 CSV",
+        "website": "Website form",
+        "email": "Email"
       },
       "segmentsBtn": "세그먼트"
     },
@@ -855,7 +857,9 @@
         "import": "가져옴",
         "manual": "직접 추가",
         "api": "API로 추가",
-        "broadcast_csv": "브로드캐스트 CSV"
+        "broadcast_csv": "브로드캐스트 CSV",
+        "website": "From a website form",
+        "email": "From an email"
       }
     }
   },

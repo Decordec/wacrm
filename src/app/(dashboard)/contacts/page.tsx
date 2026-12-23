@@ -84,7 +84,10 @@ export default function ContactsPage() {
   const supabase = createClient();
   const canEdit = useCan('send-messages');
   const canEditSettings = useCan('edit-settings');
-  const { brandId, multiBrand, labelFor } = useBrand();
+  const { brandId, multiBrand, labelFor, crmBrand } = useBrand();
+  // A business picked in the header that has no WhatsApp number yet:
+  // show the contacts it brought in (website and email leads).
+  const crmLeadBrandId = !brandId || brandId === ALL_BRANDS ? crmBrand?.id ?? null : null;
   const brandScoped = brandId !== ALL_BRANDS;
 
   const [contacts, setContacts] = useState<ContactWithTags[]>([]);
@@ -203,6 +206,7 @@ export default function ContactsPage() {
 
       const searchFilter = contactSearchFilter(term, { includeEmail: true });
       if (searchFilter) query = query.or(searchFilter);
+      if (crmLeadBrandId) query = query.eq('lead_brand_id', crmLeadBrandId);
 
       const { data, count: exactCount, error } = await query;
       if (seq !== fetchSeq.current) return; // superseded by a newer fetch
@@ -272,7 +276,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, tagsMap, t, brandScoped, brandId]);
+  }, [supabase, page, search, selectedTagIds, tagsMap, t, brandScoped, brandId, crmLeadBrandId]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not

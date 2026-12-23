@@ -6,6 +6,8 @@ import { isRetargetStatus } from '@/lib/segments';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useBrand } from '@/hooks/use-brand';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { MessageTemplate } from '@/types';
 import { Step1ChooseTemplate } from '@/components/broadcasts/step1-choose-template';
@@ -29,6 +31,7 @@ export default function NewBroadcastPage() {
   const t = useTranslations('Broadcasts.new');
   const { accountId } = useAuth();
   const { createAndSendBroadcast, isProcessing, progress } = useBroadcastSending();
+  const { crmBrand } = useBrand();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
@@ -173,6 +176,25 @@ export default function NewBroadcastPage() {
     }
     toast.success(t('toastDraftSaved'));
     router.push('/broadcasts');
+  }
+
+  // A brand picked in the header that has no WhatsApp number of its own
+  // must not broadcast from another brand's number.
+  if (crmBrand && !crmBrand.whatsapp_config_id) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 rounded-lg border p-6">
+        <h1 className="text-xl font-semibold text-foreground">{crmBrand.name} has no WhatsApp number yet</h1>
+        <p className="text-sm text-muted-foreground">
+          WhatsApp broadcasts for {crmBrand.name} go out from its own number. Connect it in Settings → WhatsApp and link it
+          to {crmBrand.name} in Settings → Brands &amp; lead forms, or pick another brand at the top. Email campaigns work
+          without a WhatsApp number.
+        </p>
+        <div className="flex gap-2 text-sm">
+          <Link href="/settings?tab=brands" className="font-medium text-primary hover:underline">Brand settings</Link>
+          <Link href="/campaigns" className="font-medium text-primary hover:underline">Email campaigns</Link>
+        </div>
+      </div>
+    );
   }
 
   return (

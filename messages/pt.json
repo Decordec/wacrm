@@ -650,7 +650,9 @@
         "import": "Importado",
         "manual": "Adicionado à mão",
         "api": "Adicionado via API",
-        "broadcast_csv": "CSV de disparo"
+        "broadcast_csv": "CSV de disparo",
+        "website": "Website form",
+        "email": "Email"
       },
       "segmentsBtn": "Segmentos"
     },
@@ -855,7 +857,9 @@
         "import": "Importado",
         "manual": "Adicionado manualmente",
         "api": "Adicionado pela API",
-        "broadcast_csv": "De um CSV de transmissão"
+        "broadcast_csv": "De um CSV de transmissão",
+        "website": "From a website form",
+        "email": "From an email"
       }
     }
   },

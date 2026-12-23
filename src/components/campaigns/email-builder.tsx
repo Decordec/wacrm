@@ -26,6 +26,7 @@ export function themeFor(brand: { name: string; website: string | null } | undef
     color: id?.color ?? '#9B7746',
     logo: id?.logo ?? null,
     website: brand?.website ?? null,
+    logoBg: id?.chipBg ?? null,
   };
 }
 
