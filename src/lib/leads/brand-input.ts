@@ -95,11 +95,15 @@ export function brandPatchFromBody(body: Record<string, unknown>): { patch: Bran
   if ('imap_host' in body) {
     const h = str(body.imap_host, 200);
     if (h && !/^[a-z0-9.-]+$/i.test(h)) return { error: 'IMAP server is not a valid host name' };
+    // A mail server name, not an address on Vercel's own network.
+    if (h && (/^[0-9.]+$/.test(h) || /^(localhost|.*\.local|.*\.internal)$/i.test(h) || !h.includes('.'))) {
+      return { error: 'Enter the mail provider’s IMAP host name, e.g. imap.gmail.com' };
+    }
     patch.imap_host = h;
   }
   if ('imap_port' in body) {
     const p = body.imap_port == null || body.imap_port === '' ? 993 : Number(body.imap_port);
-    if (!Number.isInteger(p) || p < 1 || p > 65535) return { error: 'IMAP port must be a number' };
+    if (p !== 993 && p !== 143) return { error: 'IMAP port must be 993 (SSL) or 143' };
     patch.imap_port = p;
   }
   if ('imap_username' in body) {

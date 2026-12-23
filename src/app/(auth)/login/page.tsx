@@ -16,7 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { UsersRound } from "lucide-react";
-import { WorkspaceLogo } from "@/components/brand/brand-logo";
+import { GroupLogo } from "@/components/brand/brand-logo";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
@@ -93,7 +93,7 @@ function LoginPageInner() {
               <UsersRound className="h-6 w-6 text-primary" />
             </div>
           ) : (
-            <WorkspaceLogo height={76} className="mx-auto mb-1" />
+            <GroupLogo height={28} className="mx-auto mb-2" />
           )}
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t('titleAccept') : t('titleWelcome')}

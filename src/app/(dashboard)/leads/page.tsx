@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useBrand } from '@/hooks/use-brand';
 import { useCan } from '@/hooks/use-can';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -56,7 +57,8 @@ export default function LeadsPage() {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
 
-  const [brandId, setBrandId] = useState<string>('all');
+  // Follows the brand picked in the header (shared across pages).
+  const { crmBrandId: brandId, setCrmBrandId: setBrandId } = useBrand();
   const [status, setStatus] = useState<string>('');
   const [channel, setChannel] = useState<string>('');
   const [type, setType] = useState<string>('');
