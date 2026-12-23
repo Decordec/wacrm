@@ -19,6 +19,11 @@ export interface BrandPatch {
   smtp_username?: string | null;
   email_daily_limit?: number;
   email_footer?: string | null;
+  inbox_enabled?: boolean;
+  inbox_auto_lead?: boolean;
+  imap_host?: string | null;
+  imap_port?: number;
+  imap_username?: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,5 +90,22 @@ export function brandPatchFromBody(body: Record<string, unknown>): { patch: Bran
     patch.email_daily_limit = n;
   }
   if ('email_footer' in body) patch.email_footer = str(body.email_footer, 1000);
+  if ('inbox_enabled' in body) patch.inbox_enabled = body.inbox_enabled === true;
+  if ('inbox_auto_lead' in body) patch.inbox_auto_lead = body.inbox_auto_lead === true;
+  if ('imap_host' in body) {
+    const h = str(body.imap_host, 200);
+    if (h && !/^[a-z0-9.-]+$/i.test(h)) return { error: 'IMAP server is not a valid host name' };
+    patch.imap_host = h;
+  }
+  if ('imap_port' in body) {
+    const p = body.imap_port == null || body.imap_port === '' ? 993 : Number(body.imap_port);
+    if (!Number.isInteger(p) || p < 1 || p > 65535) return { error: 'IMAP port must be a number' };
+    patch.imap_port = p;
+  }
+  if ('imap_username' in body) {
+    const v = str(body.imap_username, 200);
+    if (v && !EMAIL.test(v)) return { error: 'Mailbox address is not a valid email' };
+    patch.imap_username = v ? v.toLowerCase() : null;
+  }
   return { patch };
 }
