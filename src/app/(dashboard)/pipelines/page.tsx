@@ -33,6 +33,7 @@ import { GatedButton } from "@/components/ui/gated-button";
 import { useTranslations } from "next-intl";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { brandForLabel, brandStageColor } from "@/lib/brand-assets";
+import { useBrand } from "@/hooks/use-brand";
 
 // Pipeline creation is admin-class (settings-tier write under
 // the new RLS); deal creation is operational and only requires
@@ -84,6 +85,9 @@ export default function PipelinesPage() {
   // Saze Home) the combined view is the landing page.
   const [view, setView] = useState<"all" | "board">("board");
   const viewChosen = useRef(false);
+  // A brand picked in the header opens that brand's own board.
+  const { crmBrand } = useBrand();
+  const brandPipelineId = crmBrand?.pipeline_id ?? null;
 
   // Dialog / sheet state
   const [newPipelineOpen, setNewPipelineOpen] = useState(false);
@@ -178,10 +182,11 @@ export default function PipelinesPage() {
 
       if (cancelled) return;
       setPipelines(list);
-      if (!viewChosen.current && list.length > 1) setView("all");
+      const brandPipeline = brandPipelineId && list.some((p) => p.id === brandPipelineId) ? brandPipelineId : null;
+      if (!viewChosen.current) setView(brandPipeline ? "board" : list.length > 1 ? "all" : "board");
       if (list.length > 0) {
         setSelectedPipelineId((prev) =>
-          prev && list.some((p) => p.id === prev) ? prev : list[0].id,
+          brandPipeline ?? (prev && list.some((p) => p.id === prev) ? prev : list[0].id),
         );
       } else {
         setSelectedPipelineId("");
@@ -191,7 +196,7 @@ export default function PipelinesPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadPipelines, seedDefaultPipeline, accountId]);
+  }, [loadPipelines, seedDefaultPipeline, accountId, brandPipelineId]);
 
   // Load stages + deals whenever selected pipeline changes.
   // Clearing on no-selection is a legitimate sync with URL/prop

@@ -28,6 +28,8 @@ export interface EmailTheme {
   color: string;
   logo: string | null;
   website: string | null;
+  /** Background behind a light logo (e.g. Saze Home). */
+  logoBg?: string | null;
 }
 
 export const BLOCK_LABELS: Record<BlockType, string> = {
@@ -100,7 +102,9 @@ function renderBlock(b: EmailBlock, theme: EmailTheme): string {
   switch (b.type) {
     case 'logo': {
       const inner = b.image
-        ? `<img src="${safeUrl(b.image)}" alt="${attr(b.alt || theme.brand)}" style="max-height:56px;max-width:220px;border:0">`
+        ? `<img src="${safeUrl(b.image)}" alt="${attr(b.alt || theme.brand)}" style="max-height:56px;max-width:220px;border:0;${
+            theme.logoBg && b.image === theme.logo ? `background:${attr(theme.logoBg)};padding:8px 14px;border-radius:6px;` : ''
+          }">`
         : `<span style="font:600 22px/1.2 Georgia,serif;color:#2b2b2b;letter-spacing:.04em">${attr(theme.brand)}</span>`;
       return `<div style="padding:24px 24px 16px;text-align:center;border-bottom:1px solid #eee"><a href="${safeUrl(b.link)}" style="text-decoration:none">${inner}</a></div>`;
     }

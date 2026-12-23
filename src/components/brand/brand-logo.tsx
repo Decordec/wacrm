@@ -52,7 +52,7 @@ export function BrandLogo({ label, brand, height = 20, className }: BrandLogoPro
         "inline-flex shrink-0 items-center justify-center rounded-md bg-white px-1 ring-1 ring-black/5",
         className,
       )}
-      style={{ height: height + 6 }}
+      style={{ height: height + 6, ...(identity.chipBg ? { background: identity.chipBg } : {}) }}
     >
       <img
         src={identity.logo}
