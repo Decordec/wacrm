@@ -25,6 +25,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
+  Copy,
+  KeyRound,
+  MessageCircle,
   Loader2,
   Mail,
   MailX,
@@ -46,8 +49,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -151,6 +155,26 @@ export function MembersTab() {
   // shown again: only its hash is stored). The old invite is revoked
   // once the new one is created.
   const [resending, setResending] = useState<Invitation | null>(null);
+  // One-time "set a new password" link for a locked-out teammate.
+  const [resetLink, setResetLink] = useState<{ name: string; email: string; url: string } | null>(null);
+  const [resetBusy, setResetBusy] = useState<string | null>(null);
+
+  async function makeResetLink(member: Member) {
+    setResetBusy(member.user_id);
+    try {
+      const res = await fetch(`/api/account/members/${member.user_id}/reset-link`, { method: 'POST' });
+      const payload = (await res.json().catch(() => ({}))) as { url?: string; email?: string; error?: string };
+      if (!res.ok || !payload.url) {
+        toast.error(payload.error || 'Could not make the link');
+        return;
+      }
+      setResetLink({ name: member.full_name || member.email || 'your teammate', email: payload.email ?? '', url: payload.url });
+    } catch {
+      toast.error(t('networkError'));
+    } finally {
+      setResetBusy(null);
+    }
+  }
   const [removingMember, setRemovingMember] = useState<Member | null>(null);
   const [pendingMemberAction, setPendingMemberAction] = useState<string | null>(
     null,
@@ -492,6 +516,19 @@ export function MembersTab() {
                       <Button
                         variant="outline"
                         size="sm"
+                        title="Make a password reset link"
+                        aria-label={`Make a password reset link for ${member.full_name || member.email || 'this member'}`}
+                        onClick={() => makeResetLink(member)}
+                        disabled={isBusy || resetBusy === member.user_id}
+                      >
+                        {resetBusy === member.user_id ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
+                        <span className="hidden sm:inline">Reset password</span>
+                      </Button>
+                    )}
+                    {canManageMembers && !isOwnerRow && !isSelf && (
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => setRemovingMember(member)}
                         disabled={isBusy}
                         className="border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:border-red-500/60 hover:text-red-200"
@@ -622,6 +659,57 @@ export function MembersTab() {
         senders={senders}
         draft={resendDraft}
       />
+
+      <Dialog open={resetLink !== null} onOpenChange={(open) => { if (!open) setResetLink(null); }}>
+        <DialogContent className="bg-popover border-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-popover-foreground">Password reset link</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Send this to {resetLink?.name}{resetLink?.email ? ` (${resetLink.email})` : ''}. It opens a page to set a new password. It works once and expires in about an hour.
+            </DialogDescription>
+          </DialogHeader>
+          {resetLink && (
+            <div className="space-y-3 py-2">
+              <div className="flex gap-2">
+                <Input
+                  readOnly
+                  value={resetLink.url}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="bg-muted border-border text-foreground font-mono text-xs"
+                />
+                <Button
+                  type="button"
+                  className="shrink-0"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(resetLink.url);
+                      toast.success('Link copied');
+                    } catch {
+                      toast.error('Copy blocked. Select the link and copy it.');
+                    }
+                  }}
+                >
+                  <Copy className="size-4" />
+                  Copy
+                </Button>
+              </div>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Hi ${resetLink.name}, use this link to set a new password for the CRM (works once, expires in about an hour): ${resetLink.url}`)}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className={buttonVariants({ variant: 'outline', className: 'w-full' })}
+              >
+                <MessageCircle className="size-4" />
+                Send on WhatsApp
+              </a>
+              <p className="text-xs text-muted-foreground">Only send it to that person: anyone with the link can set their password.</p>
+            </div>
+          )}
+          <DialogFooter className="bg-popover border-border">
+            <Button onClick={() => setResetLink(null)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={removingMember !== null}
