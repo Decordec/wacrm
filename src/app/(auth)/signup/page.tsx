@@ -55,12 +55,43 @@ function SignupPageInner() {
       return;
     }
 
-    if (password.length < 6) {
-      setError(t("passwordTooShort"));
+    if (password.length < (inviteToken ? 8 : 6)) {
+      setError(inviteToken ? "Use at least 8 characters for your password." : t("passwordTooShort"));
       return;
     }
 
     setLoading(true);
+
+    // Invited teammates: the invite link proves who they are, so the
+    // server creates the login already confirmed (Supabase's built-in
+    // mailer can't deliver a confirmation email to them), then we sign
+    // in and go straight to /join/<token> to accept.
+    if (inviteToken) {
+      try {
+        const res = await fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/signup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fullName, email, password }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          setError(payload.error || "Could not create your login. Please try again.");
+          setLoading(false);
+          return;
+        }
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        if (signInError) {
+          setError(signInError.message);
+          setLoading(false);
+          return;
+        }
+        window.location.href = `/join/${encodeURIComponent(inviteToken)}`;
+      } catch {
+        setError("Could not reach the server. Please try again.");
+        setLoading(false);
+      }
+      return;
+    }
 
     // Always name our own origin as the place the confirmation link
     // returns to. Previously this was left unset unless an invite was
