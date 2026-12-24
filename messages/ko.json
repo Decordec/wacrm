@@ -1824,7 +1824,22 @@
       "copied": "초대 링크가 복사되었습니다",
       "clipboardBlocked": "클립보드 접근이 차단되었습니다 — 링크를 직접 복사하세요",
       "whatsappMessage": "이 링크(유효 기간 {expiresInDays}일)로 wacrm의 {accountName}에 참여하세요: {url}",
-      "createFailed": "초대를 만들지 못했습니다"
+      "createFailed": "초대를 만들지 못했습니다",
+      "nameLabel": "Name",
+      "emailLabel": "Email",
+      "phoneLabel": "WhatsApp number",
+      "contactHint": "Add an email, a WhatsApp number, or both. You can also just copy the link.",
+      "sendFromLabel": "Send the email from",
+      "sendFromHint": "Uses that brand's mailbox. If its password isn't saved yet, you can send from your own email app instead.",
+      "emailInvalid": "Enter a valid email address",
+      "phoneInvalid": "Enter the WhatsApp number with country code, e.g. +91 98100 12345",
+      "createInvite": "Create invite",
+      "emailSent": "Invite emailed to {email} from {brand}.",
+      "emailSentToast": "Invite emailed to {email}",
+      "emailFailed": "The CRM couldn't email it ({reason}). Use the button below to send it from your own email app.",
+      "sendWhatsAppTo": "Send on WhatsApp to {phone}",
+      "emailFromApp": "Send email to {email}",
+      "emailAgainFromApp": "Also send from my email app"
     },
     "tagsAndFields": {
       "title": "필드 & 태그",

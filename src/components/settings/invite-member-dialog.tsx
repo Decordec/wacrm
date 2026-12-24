@@ -16,7 +16,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Copy, Loader2, MessageCircle, Sparkles } from 'lucide-react';
+import { CheckCircle2, Copy, Loader2, Mail, MessageCircle, Sparkles, TriangleAlert } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -38,6 +38,15 @@ import {
 } from '@/components/ui/select';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
+import { ALL_BRANDS, useBrand } from '@/hooks/use-brand';
+import {
+  cleanInviteEmail,
+  cleanInvitePhone,
+  inviteMessage,
+  inviteSubject,
+  mailtoInviteUrl,
+  whatsappInviteUrl,
+} from '@/lib/auth/invite-contact';
 
 type InviteRole = 'admin' | 'agent' | 'viewer';
 
@@ -67,6 +76,12 @@ interface CreatedInvite {
   /** Snapshotted at creation time so a later account rename can't
    *  retroactively change the wa.me message text on the result step. */
   accountName: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  emailStatus: 'sent' | 'failed' | 'skipped';
+  emailError: string | null;
+  sentFrom: string | null;
 }
 
 export function InviteMemberDialog({
@@ -77,6 +92,12 @@ export function InviteMemberDialog({
   const t = useTranslations('Settings.invite');
   const tRoles = useTranslations('Settings.roles');
   const { account } = useAuth();
+  const { crmBrands, crmBrandId } = useBrand();
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [sendFrom, setSendFrom] = useState<string>('');
+  const defaultSendFrom = crmBrandId !== ALL_BRANDS ? crmBrandId : (crmBrands[0]?.id ?? '');
+  const sendFromId = sendFrom || defaultSendFrom;
   const [role, setRole] = useState<InviteRole>('agent');
   const [expiry, setExpiry] = useState<string>('7');
   const [label, setLabel] = useState('');
@@ -87,6 +108,9 @@ export function InviteMemberDialog({
     setRole('agent');
     setExpiry('7');
     setLabel('');
+    setEmail('');
+    setPhone('');
+    setSendFrom('');
     setResult(null);
     setSubmitting(false);
   }
@@ -103,6 +127,16 @@ export function InviteMemberDialog({
       toast.error(t('labelTooLong', { max: MAX_LABEL_LEN }));
       return;
     }
+    const cleanEmail = email.trim() ? cleanInviteEmail(email) : null;
+    if (email.trim() && !cleanEmail) {
+      toast.error(t('emailInvalid'));
+      return;
+    }
+    const cleanPhone = phone.trim() ? cleanInvitePhone(phone) : null;
+    if (phone.trim() && !cleanPhone) {
+      toast.error(t('phoneInvalid'));
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch('/api/account/invitations', {
@@ -112,6 +146,9 @@ export function InviteMemberDialog({
           role,
           expiresInDays: Number(expiry),
           label: trimmedLabel || undefined,
+          email: cleanEmail ?? undefined,
+          phone: cleanPhone ?? undefined,
+          sendFromBrandId: cleanEmail && sendFromId ? sendFromId : undefined,
         }),
       });
 
@@ -124,6 +161,10 @@ export function InviteMemberDialog({
       const data = (await res.json()) as {
         url: string;
         expiresInDays: number;
+        email: string | null;
+        phone: string | null;
+        emailStatus: 'sent' | 'failed' | 'skipped';
+        emailError: string | null;
       };
 
       setResult({
@@ -136,7 +177,14 @@ export function InviteMemberDialog({
         // — the dialog requires admin+ which requires a loaded
         // profile — but stay safe).
         accountName: account?.name ?? t('fallbackAccountName'),
+        name: trimmedLabel || null,
+        email: data.email,
+        phone: data.phone,
+        emailStatus: data.emailStatus,
+        emailError: data.emailError,
+        sentFrom: crmBrands.find((b) => b.id === sendFromId)?.name ?? null,
       });
+      if (data.emailStatus === 'sent') toast.success(t('emailSentToast', { email: data.email ?? '' }));
       onCreated();
     } catch (err) {
       console.error('[InviteMemberDialog] create error:', err);
@@ -159,14 +207,16 @@ export function InviteMemberDialog({
     }
   }
 
-  function whatsappShareUrl(url: string): string {
-    // Include the account name so the recipient knows which team
-    // they're being invited to before clicking through. This matters
-    // for users in multi-team contexts where "our wacrm account"
-    // wouldn't be enough to disambiguate.
-    const accountName = result?.accountName ?? t('fallbackAccountName');
-    const message = t('whatsappMessage', { accountName, expiresInDays: result?.expiresInDays ?? 0, url });
-    return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  function shareMessage(r: CreatedInvite): string {
+    // The team name tells the recipient which team they're joining
+    // before they click through.
+    return inviteMessage({
+      teamName: r.sentFrom ?? r.accountName,
+      inviteeName: r.name,
+      roleLabel: tRoles(r.role),
+      days: r.expiresInDays,
+      url: r.url,
+    });
   }
 
   return (
@@ -233,19 +283,58 @@ export function InviteMemberDialog({
                   ButtonPrimitive — it has no Radix-style asChild slot.
                   Direct anchor preserves right-click "Open in new tab"
                   behaviour too. */}
-              <a
-                href={whatsappShareUrl(result.url)}
-                target="_blank"
-                rel="noreferrer noopener"
-                className={buttonVariants({
-                  variant: 'outline',
-                  className:
-                    'w-full border-border text-muted-foreground hover:bg-muted',
-                })}
-              >
-                <MessageCircle className="size-4" />
-                {t('sendViaWhatsApp')}
-              </a>
+              {result.email && result.emailStatus === 'sent' && (
+                <div className="flex items-start gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-foreground">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                  <span>{t('emailSent', { email: result.email, brand: result.sentFrom ?? '' })}</span>
+                </div>
+              )}
+              {result.email && result.emailStatus === 'failed' && (
+                <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-foreground">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <span>{t('emailFailed', { reason: result.emailError ?? '' })}</span>
+                </div>
+              )}
+
+              <div className="grid gap-2">
+                {result.phone && (
+                  <a
+                    href={whatsappInviteUrl(result.phone, shareMessage(result))}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className={buttonVariants({ className: 'w-full' })}
+                  >
+                    <MessageCircle className="size-4" />
+                    {t('sendWhatsAppTo', { phone: `+${result.phone}` })}
+                  </a>
+                )}
+                {result.email && (
+                  <a
+                    href={mailtoInviteUrl(result.email, inviteSubject(result.sentFrom ?? result.accountName), shareMessage(result))}
+                    className={buttonVariants({
+                      variant: result.emailStatus === 'sent' ? 'outline' : 'default',
+                      className: 'w-full',
+                    })}
+                  >
+                    <Mail className="size-4" />
+                    {result.emailStatus === 'sent' ? t('emailAgainFromApp') : t('emailFromApp', { email: result.email })}
+                  </a>
+                )}
+                {!result.phone && (
+                  <a
+                    href={whatsappInviteUrl(null, shareMessage(result))}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className={buttonVariants({
+                      variant: 'outline',
+                      className: 'w-full border-border text-muted-foreground hover:bg-muted',
+                    })}
+                  >
+                    <MessageCircle className="size-4" />
+                    {t('sendViaWhatsApp')}
+                  </a>
+                )}
+              </div>
             </div>
 
             <DialogFooter className="bg-popover border-border">
@@ -267,6 +356,62 @@ export function InviteMemberDialog({
             </DialogHeader>
 
             <div className="space-y-4 py-2">
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">{t('nameLabel')}</Label>
+                <Input
+                  placeholder={t('labelPlaceholder')}
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  maxLength={MAX_LABEL_LEN}
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('emailLabel')}</Label>
+                  <Input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="off"
+                    placeholder="name@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('phoneLabel')}</Label>
+                  <Input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="+91 98100 12345"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+              </div>
+              <p className="-mt-2 text-xs text-muted-foreground">{t('contactHint')}</p>
+
+              {email.trim() && crmBrands.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('sendFromLabel')}</Label>
+                  <Select value={sendFromId} onValueChange={(v) => v && setSendFrom(v)}>
+                    <SelectTrigger className="w-full bg-muted border-border text-foreground">
+                      <SelectValue>{crmBrands.find((b) => b.id === sendFromId)?.name ?? ''}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {crmBrands.map((b) => (
+                        <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">{t('sendFromHint')}</p>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label className="text-muted-foreground">{t('roleLabel')}</Label>
                 <Select
@@ -306,22 +451,6 @@ export function InviteMemberDialog({
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('labelTitle')}{' '}
-                  <span className="text-xs text-muted-foreground">{t('optional')}</span>
-                </Label>
-                <Input
-                  placeholder={t('labelPlaceholder')}
-                  value={label}
-                  onChange={(e) => setLabel(e.target.value)}
-                  maxLength={MAX_LABEL_LEN}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('labelHint')}
-                </p>
-              </div>
             </div>
 
             <DialogFooter className="bg-popover border-border">
@@ -343,7 +472,7 @@ export function InviteMemberDialog({
                     {t('creating')}
                   </>
                 ) : (
-                  t('generateLink')
+                  t('createInvite')
                 )}
               </Button>
             </DialogFooter>

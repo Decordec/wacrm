@@ -28,6 +28,20 @@ import {
 } from "@/lib/auth/invitations";
 import { isAccountRole } from "@/lib/auth/roles";
 import {
+  cleanInviteEmail,
+  cleanInvitePhone,
+  inviteEmailHtml,
+  inviteMessage,
+  inviteSubject,
+} from "@/lib/auth/invite-contact";
+import { supabaseAdmin } from "@/lib/flows/admin-client";
+import {
+  BRAND_SENDER_COLUMNS,
+  loadBrandSecret,
+  sendBrandEmail,
+  type BrandSender,
+} from "@/lib/email/send";
+import {
   checkRateLimit,
   rateLimitResponse,
   RATE_LIMITS,
@@ -182,7 +196,14 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit);
 
     const body = (await request.json().catch(() => null)) as
-      | { role?: unknown; expiresInDays?: unknown; label?: unknown }
+      | {
+          role?: unknown;
+          expiresInDays?: unknown;
+          label?: unknown;
+          email?: unknown;
+          phone?: unknown;
+          sendFromBrandId?: unknown;
+        }
       | null;
 
     const role = body?.role;
@@ -217,6 +238,30 @@ export async function POST(request: Request) {
       label = trimmed === "" ? null : trimmed;
     }
 
+    // Who the invite is for. Both optional: the admin can still just
+    // copy the link. A typed value that doesn't parse is an error,
+    // so a typo doesn't silently drop the email or number.
+    const rawEmail = typeof body?.email === "string" ? body.email.trim() : "";
+    const email = rawEmail ? cleanInviteEmail(rawEmail) : null;
+    if (rawEmail && !email) {
+      return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+    }
+    const rawPhone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const phone = rawPhone ? cleanInvitePhone(rawPhone) : null;
+    if (rawPhone && !phone) {
+      return NextResponse.json(
+        { error: "Enter the WhatsApp number with country code, e.g. +91 98100 12345" },
+        { status: 400 },
+      );
+    }
+    const sendFromBrandId =
+      typeof body?.sendFromBrandId === "string" && /^[0-9a-f-]{36}$/i.test(body.sendFromBrandId)
+        ? body.sendFromBrandId
+        : null;
+
+    // Keep the pending list readable: fall back to the email or number.
+    if (!label) label = (email ?? (phone ? `+${phone}` : null))?.slice(0, MAX_LABEL_LEN) ?? null;
+
     const { token, hash } = generateInviteToken();
 
     const { data, error } = await ctx.supabase
@@ -240,13 +285,52 @@ export async function POST(request: Request) {
       );
     }
 
+    const url = inviteUrl(token, getBaseUrl(request));
+
+    // Email the invite from a brand mailbox when asked. A failure here
+    // doesn't undo the invite: the admin still gets the link and the
+    // "open in your email app" fallback.
+    let emailStatus: "sent" | "failed" | "skipped" = "skipped";
+    let emailError: string | null = null;
+    if (email && sendFromBrandId) {
+      try {
+        const { data: b } = await ctx.supabase
+          .from("brands")
+          .select(BRAND_SENDER_COLUMNS)
+          .eq("id", sendFromBrandId)
+          .eq("account_id", ctx.accountId)
+          .maybeSingle();
+        if (!b) throw new Error("Brand not found");
+        const brand = b as unknown as BrandSender;
+        const secret = (await loadBrandSecret(supabaseAdmin(), brand.id)) ?? "";
+        const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
+        const teamName = brand.name || ctx.account.name;
+        const input = { teamName, inviteeName: label !== email ? label : null, roleLabel, days: expiryDays, url };
+        await sendBrandEmail(brand, secret, {
+          to: email,
+          subject: inviteSubject(teamName),
+          html: inviteEmailHtml(input),
+          text: inviteMessage(input),
+        });
+        emailStatus = "sent";
+      } catch (err) {
+        emailStatus = "failed";
+        emailError = err instanceof Error ? err.message : "Sending failed";
+        console.warn("[POST /api/account/invitations] invite email failed:", emailError);
+      }
+    }
+
     return NextResponse.json(
       {
         invitation: data,
         // Plaintext payload — visible to the admin exactly once.
         token,
-        url: inviteUrl(token, getBaseUrl(request)),
+        url,
         expiresInDays: expiryDays,
+        email,
+        phone,
+        emailStatus,
+        emailError,
       },
       { status: 201 },
     );
