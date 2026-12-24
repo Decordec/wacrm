@@ -109,7 +109,32 @@ function isHostAllowed(
   return allowList.includes(hostname.toLowerCase());
 }
 
+// The app's own addresses (e.g. the shared brandhub-crm.vercel.app and
+// the original decordec-crm.vercel.app). When the admin works on one of
+// them, the invite link uses that same address, even though
+// NEXT_PUBLIC_SITE_URL still names the original one for webhooks.
+function ownHosts(): Set<string> {
+  const hosts = new Set<string>();
+  for (const raw of [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.APP_EXTRA_HOSTS,
+    "brandhub-crm.vercel.app",
+  ]) {
+    for (const part of (raw ?? "").split(",")) {
+      const h = part.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
+      if (h) hosts.add(h);
+    }
+  }
+  return hosts;
+}
+
 function getBaseUrl(request: Request): string {
+  const reqHost = (request.headers.get("x-forwarded-host")?.split(",")[0] ?? request.headers.get("host") ?? "")
+    .trim()
+    .toLowerCase();
+  if (reqHost && ownHosts().has(reqHost)) return `https://${reqHost}`;
+
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
 
@@ -153,6 +178,19 @@ function getBaseUrl(request: Request): string {
 }
 
 const MAX_LABEL_LEN = 80;
+
+// SMTP servers answer with codes like "535-5.7.8 Username and Password
+// not accepted…". Turn the common ones into a sentence an admin can act on.
+function friendlyEmailError(raw: string): string {
+  if (/535|5\.7\.8|auth|credential|password|username/i.test(raw)) {
+    return "the brand mailbox password was not accepted. Update it in Settings → Brands & lead forms";
+  }
+  if (/timeout|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|ECONNRESET/i.test(raw)) {
+    return "the mail server could not be reached";
+  }
+  if (/brand not found/i.test(raw)) return "that brand was not found";
+  return raw ? raw.replace(/https?:\/\/\S+/g, "").slice(0, 160).trim() : "sending failed";
+}
 
 export async function GET() {
   try {
@@ -339,7 +377,7 @@ export async function POST(request: Request) {
         emailStatus = "sent";
       } catch (err) {
         emailStatus = "failed";
-        emailError = err instanceof Error ? err.message : "Sending failed";
+        emailError = friendlyEmailError(err instanceof Error ? err.message : "");
         console.warn("[POST /api/account/invitations] invite email failed:", emailError);
       }
     }
