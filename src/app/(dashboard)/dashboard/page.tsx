@@ -31,6 +31,7 @@ import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { DashboardSection } from '@/components/dashboard/section'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { TeamCard } from '@/components/dashboard/team-card'
+import { FollowUpsCard } from '@/components/dashboard/follow-ups-card'
 
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
@@ -157,6 +158,9 @@ function DashboardPageInner() {
 
       <DashboardSection title={ts('attention.title')} description={ts('attention.description')}>
         <AttentionRow data={data} now={now} onlineCount={onlineCount} />
+        <div className="mt-4">
+          <FollowUpsCard />
+        </div>
       </DashboardSection>
 
       <DashboardSection title={ts('pipelines.title')} description={ts('pipelines.description')}>

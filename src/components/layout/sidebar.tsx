@@ -28,8 +28,7 @@ import {
   Zap,
   Mail,
   UserPlus,
-  Inbox,
-} from "lucide-react";
+  Inbox, ListChecks } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
 // Per-role chip metadata used in the sidebar's account strip + the
@@ -93,19 +92,43 @@ interface NavItem {
   beta?: boolean;
 }
 
-const navItems: NavItem[] = [
-  { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
-  { href: "/notifications", labelKey: "notifications", icon: Bell },
-  { href: "/contacts", labelKey: "contacts", icon: Users },
-  { href: "/leads", labelKey: "leads", icon: UserPlus },
-  { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
-  { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
-  { href: "/campaigns", labelKey: "campaigns", icon: Mail },
-  { href: "/mail", labelKey: "mail", icon: Inbox },
-  { href: "/automations", labelKey: "automations", icon: Zap },
-  { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot },
+const navSections: { labelKey: string | null; items: NavItem[] }[] = [
+  {
+    labelKey: null,
+    items: [{ href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard }],
+  },
+  {
+    labelKey: "secWork",
+    items: [
+      { href: "/tasks", labelKey: "tasks", icon: ListChecks },
+      { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
+      { href: "/mail", labelKey: "mail", icon: Inbox },
+      { href: "/notifications", labelKey: "notifications", icon: Bell },
+    ],
+  },
+  {
+    labelKey: "secSales",
+    items: [
+      { href: "/leads", labelKey: "leads", icon: UserPlus },
+      { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
+      { href: "/contacts", labelKey: "contacts", icon: Users },
+    ],
+  },
+  {
+    labelKey: "secMarketing",
+    items: [
+      { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
+      { href: "/campaigns", labelKey: "campaigns", icon: Mail },
+    ],
+  },
+  {
+    labelKey: "secAutomation",
+    items: [
+      { href: "/automations", labelKey: "automations", icon: Zap },
+      { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
+      { href: "/agents", labelKey: "aiAgents", icon: Bot },
+    ],
+  },
 ];
 
 const bottomNavItems = [
@@ -212,8 +235,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+          {navSections.map((section) => (
+          <div key={section.labelKey ?? "top"} className="mb-3">
+          {section.labelKey && (
+            <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              {t(section.labelKey)}
+            </p>
+          )}
+          <ul className="flex flex-col gap-0.5">
+            {section.items.map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href));
@@ -272,8 +302,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               );
             })}
           </ul>
+          </div>
+          ))}
 
-          <div className="my-4 border-t border-border" />
+
+          <div className="my-3 border-t border-border" />
 
           <ul className="flex flex-col gap-1">
             {bottomNavItems.map((item) => {
