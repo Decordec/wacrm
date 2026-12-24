@@ -29,6 +29,7 @@ import {
   Mail,
   MailX,
   Plus,
+  Send,
   Trash2,
   UsersRound,
 } from 'lucide-react';
@@ -72,7 +73,7 @@ import {
   PRESENCE_DOT_CLASS,
   PresenceDot,
 } from '@/components/presence/presence-dot';
-import { InviteMemberDialog } from './invite-member-dialog';
+import { InviteMemberDialog, type InviteDraft } from './invite-member-dialog';
 import { SettingsPanelHead } from './settings-panel-head';
 import { ROLE_META } from './role-meta';
 
@@ -89,8 +90,18 @@ interface Invitation {
   id: string;
   role: 'admin' | 'agent' | 'viewer';
   label: string | null;
+  invitee_email: string | null;
+  invitee_phone: string | null;
   created_at: string;
   expires_at: string;
+}
+
+export interface InviteSender {
+  id: string;
+  name: string;
+  from: string | null;
+  ready: boolean;
+  problem: string | null;
 }
 
 // These roles are translated via `useTranslations("Settings.roles")` where they are used.
@@ -135,6 +146,11 @@ export function MembersTab() {
   const [loading, setLoading] = useState(true);
 
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [senders, setSenders] = useState<InviteSender[]>([]);
+  // Resend = a fresh link for the same person (the old link can't be
+  // shown again: only its hash is stored). The old invite is revoked
+  // once the new one is created.
+  const [resending, setResending] = useState<Invitation | null>(null);
   const [removingMember, setRemovingMember] = useState<Member | null>(null);
   const [pendingMemberAction, setPendingMemberAction] = useState<string | null>(
     null,
@@ -163,8 +179,9 @@ export function MembersTab() {
           toast.error(payload.error || t('loadInvitationsFailed'));
           return;
         }
-        const idata = (await ires.json()) as { invitations: Invitation[] };
+        const idata = (await ires.json()) as { invitations: Invitation[]; senders?: InviteSender[] };
         setInvitations(idata.invitations);
+        setSenders(idata.senders ?? []);
       } else {
         setInvitations([]);
       }
@@ -271,6 +288,23 @@ export function MembersTab() {
       toast.error(t('networkError'));
     }
   }
+
+  async function handleResent() {
+    const old = resending;
+    if (old) {
+      await fetch(`/api/account/invitations/${old.id}`, { method: 'DELETE' }).catch(() => null);
+    }
+    await loadEverything();
+  }
+
+  const resendDraft: InviteDraft | null = resending
+    ? {
+        role: resending.role,
+        name: resending.label && resending.label !== resending.invitee_email && resending.label !== `+${resending.invitee_phone}` ? resending.label : '',
+        email: resending.invitee_email ?? '',
+        phone: resending.invitee_phone ? `+${resending.invitee_phone}` : '',
+      }
+    : null;
 
   if (loading) {
     return (
@@ -532,10 +566,27 @@ export function MembersTab() {
                             {tRoles(inv.role)}
                           </span>
                         </div>
+                        {(inv.invitee_email || inv.invitee_phone) && (
+                          <p className="mt-0.5 truncate text-xs text-foreground/80">
+                            {[inv.invitee_email, inv.invitee_phone ? `+${inv.invitee_phone}` : null].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {t('created', { date: fmtDate(inv.created_at) })} · {fmtExpiresIn(inv.expires_at, t)}
                         </p>
                       </div>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setResending(inv);
+                          setInviteOpen(true);
+                        }}
+                      >
+                        <Send className="size-4" />
+                        Resend
+                      </Button>
 
                       {/* Revoke: red default state, mirrors the
                           members-tab Remove button. Pre-polish version
@@ -561,9 +612,15 @@ export function MembersTab() {
       </RequireRole>
 
       <InviteMemberDialog
+        key={resending?.id ?? 'new'}
         open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        onCreated={loadEverything}
+        onOpenChange={(next) => {
+          setInviteOpen(next);
+          if (!next) setResending(null);
+        }}
+        onCreated={resending ? handleResent : loadEverything}
+        senders={senders}
+        draft={resendDraft}
       />
 
       <Dialog

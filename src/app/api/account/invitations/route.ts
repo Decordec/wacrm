@@ -39,6 +39,7 @@ import {
   BRAND_SENDER_COLUMNS,
   loadBrandSecret,
   sendBrandEmail,
+  senderProblem,
   type BrandSender,
 } from "@/lib/email/send";
 import {
@@ -160,7 +161,7 @@ export async function GET() {
     const { data, error } = await ctx.supabase
       .from("account_invitations")
       .select(
-        "id, role, label, created_by_user_id, created_at, expires_at, accepted_at, accepted_by_user_id",
+        "id, role, label, invitee_email, invitee_phone, created_by_user_id, created_at, expires_at, accepted_at, accepted_by_user_id",
       )
       .eq("account_id", ctx.accountId)
       .is("accepted_at", null)
@@ -175,7 +176,28 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json({ invitations: data ?? [] });
+    // Which brand mailboxes can send an invite right now, so the dialog
+    // can say so before the admin presses Create.
+    const { data: brandRows } = await ctx.supabase
+      .from("brands")
+      .select(BRAND_SENDER_COLUMNS)
+      .eq("account_id", ctx.accountId)
+      .order("name");
+    const brands = (brandRows ?? []) as unknown as BrandSender[];
+    let withSecret = new Set<string>();
+    if (brands.length) {
+      const { data: secrets } = await supabaseAdmin()
+        .from("brand_email_secrets")
+        .select("brand_id")
+        .in("brand_id", brands.map((b) => b.id));
+      withSecret = new Set((secrets ?? []).map((r) => r.brand_id as string));
+    }
+    const senders = brands.map((b) => {
+      const problem = senderProblem(b, withSecret.has(b.id));
+      return { id: b.id, name: b.name, from: b.email_from_address, ready: !problem, problem };
+    });
+
+    return NextResponse.json({ invitations: data ?? [], senders });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -272,6 +294,8 @@ export async function POST(request: Request) {
         role,
         created_by_user_id: ctx.userId,
         label,
+        invitee_email: email,
+        invitee_phone: phone,
         expires_at: expiresAt.toISOString(),
       })
       .select("id, role, label, expires_at, created_at")

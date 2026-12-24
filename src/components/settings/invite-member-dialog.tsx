@@ -56,6 +56,17 @@ interface InviteMemberDialogProps {
   /** Called after a successful create so the parent re-fetches the
    *  pending-invitations list. */
   onCreated: () => void;
+  /** Brand mailboxes and whether each can send right now. */
+  senders?: { id: string; name: string; from: string | null; ready: boolean; problem: string | null }[];
+  /** Prefill (used by Resend on a pending invite). */
+  draft?: InviteDraft | null;
+}
+
+export interface InviteDraft {
+  role: InviteRole;
+  name: string;
+  email: string;
+  phone: string;
 }
 
 const EXPIRY_OPTIONS = [
@@ -88,28 +99,37 @@ export function InviteMemberDialog({
   open,
   onOpenChange,
   onCreated,
+  senders = [],
+  draft = null,
 }: InviteMemberDialogProps) {
   const t = useTranslations('Settings.invite');
   const tRoles = useTranslations('Settings.roles');
   const { account } = useAuth();
   const { crmBrands, crmBrandId } = useBrand();
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState(draft?.email ?? '');
+  const [phone, setPhone] = useState(draft?.phone ?? '');
   const [sendFrom, setSendFrom] = useState<string>('');
-  const defaultSendFrom = crmBrandId !== ALL_BRANDS ? crmBrandId : (crmBrands[0]?.id ?? '');
+  // Prefer a mailbox that can actually send; then the brand picked in
+  // the header; then the first brand.
+  const firstReady = senders.find((x) => x.ready)?.id;
+  const defaultSendFrom =
+    firstReady ?? (crmBrandId !== ALL_BRANDS ? crmBrandId : (crmBrands[0]?.id ?? ''));
   const sendFromId = sendFrom || defaultSendFrom;
-  const [role, setRole] = useState<InviteRole>('agent');
+  const senderInfo = senders.find((x) => x.id === sendFromId) ?? null;
+  // Unknown status (older server) counts as sendable; the server reports failures.
+  const senderReady = senderInfo ? senderInfo.ready : true;
+  const [role, setRole] = useState<InviteRole>(draft?.role ?? 'agent');
   const [expiry, setExpiry] = useState<string>('7');
-  const [label, setLabel] = useState('');
+  const [label, setLabel] = useState(draft?.name ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<CreatedInvite | null>(null);
 
   function reset() {
-    setRole('agent');
+    setRole(draft?.role ?? 'agent');
     setExpiry('7');
-    setLabel('');
-    setEmail('');
-    setPhone('');
+    setLabel(draft?.name ?? '');
+    setEmail(draft?.email ?? '');
+    setPhone(draft?.phone ?? '');
     setSendFrom('');
     setResult(null);
     setSubmitting(false);
@@ -148,7 +168,7 @@ export function InviteMemberDialog({
           label: trimmedLabel || undefined,
           email: cleanEmail ?? undefined,
           phone: cleanPhone ?? undefined,
-          sendFromBrandId: cleanEmail && sendFromId ? sendFromId : undefined,
+          sendFromBrandId: cleanEmail && sendFromId && senderReady ? sendFromId : undefined,
         }),
       });
 
@@ -403,12 +423,25 @@ export function InviteMemberDialog({
                       <SelectValue>{crmBrands.find((b) => b.id === sendFromId)?.name ?? ''}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {crmBrands.map((b) => (
-                        <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                      ))}
+                      {crmBrands.map((b) => {
+                        const info = senders.find((x) => x.id === b.id);
+                        return (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.name}
+                            {info?.from ? ` (${info.from})` : ''}
+                            {info && !info.ready ? ' · not set up' : ''}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">{t('sendFromHint')}</p>
+                  {senderReady ? (
+                    <p className="text-xs text-muted-foreground">{t('sendFromHint')}</p>
+                  ) : (
+                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                      This mailbox isn&apos;t set up yet ({senderInfo?.problem}). After you create the invite, you&apos;ll get a button to send it from your own email app.
+                    </p>
+                  )}
                 </div>
               )}
 
