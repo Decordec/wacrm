@@ -175,6 +175,16 @@ export default function MailPage() {
     }
   }
 
+  // Deep link from search: /mail?open=<id>
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('open');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    (async () => {
+      const { data } = await supabase.from('inbox_emails').select(`${LIST_COLUMNS}, body_text`).eq('id', id).maybeSingle();
+      if (data) setSelected(data as unknown as InboxEmail);
+    })();
+  }, [supabase]);
+
   async function patch(e: InboxEmail, body: { category?: InboxCategory; status?: InboxEmail['status'] }) {
     try {
       await api(`/api/mail/${e.id}`, 'PATCH', body);

@@ -53,6 +53,7 @@ import {
   BellOff,
   BellRing,
   Layers,
+  Download,
 } from 'lucide-react';
 import { SegmentsManager } from '@/components/contacts/segments-manager';
 import { ContactForm } from '@/components/contacts/contact-form';
@@ -308,6 +309,51 @@ export default function ContactsPage() {
     setFormOpen(true);
   }
 
+  // Deep link: /contacts?open=<id> opens that contact (used by Tasks and search).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('open');
+    if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+      setDetailContactId(id);
+      setDetailOpen(true);
+    }
+  }, []);
+
+  const [exporting, setExporting] = useState(false);
+  async function exportContactsCsv() {
+    setExporting(true);
+    try {
+      const cell = (v: unknown) => {
+        const s = v == null ? '' : String(v);
+        const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+        return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+      };
+      const rows: Record<string, unknown>[] = [];
+      for (let from = 0; from < 20000; from += 1000) {
+        let q = supabase
+          .from('contacts')
+          .select('name, phone, email, company, source, created_at')
+          .order('created_at', { ascending: false })
+          .range(from, from + 999);
+        if (crmLeadBrandId) q = q.eq('lead_brand_id', crmLeadBrandId);
+        const { data, error } = await q;
+        if (error) throw error;
+        rows.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      const cols = ['name', 'phone', 'email', 'company', 'source', 'created_at'];
+      const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `contacts-${(crmBrand?.name ?? 'all-brands').toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Export failed');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   function openDetail(contactId: string) {
     setDetailContactId(contactId);
     setDetailOpen(true);
@@ -474,6 +520,17 @@ export default function ContactsPage() {
             >
               <SlidersHorizontal className="size-4" />
               {t('customFieldsBtn')}
+            </Button>
+          )}
+          {canEditSettings && (
+            <Button
+              variant="outline"
+              onClick={exportContactsCsv}
+              disabled={exporting}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              <Download className="size-4" />
+              Export
             </Button>
           )}
           <GatedButton

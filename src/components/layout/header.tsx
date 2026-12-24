@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GlobalSearch } from "@/components/layout/global-search";
 import { ModeToggle } from "@/components/layout/mode-toggle";
 import { BrandSwitcher } from "@/components/brand/brand-switcher";
 
@@ -29,6 +30,7 @@ const pageTitles: Record<string, string> = {
   "/broadcasts": "broadcasts",
   "/campaigns": "campaigns",
   "/mail": "mail",
+  "/tasks": "tasks",
   "/automations": "automations",
   "/settings": "settings",
 };
@@ -78,6 +80,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">
+        <GlobalSearch />
         <BrandSwitcher />
         <ModeToggle />
 

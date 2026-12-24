@@ -1,6 +1,7 @@
 'use client';
 
 import { ContactTimeline } from './contact-timeline';
+import { ContactTasks } from '@/components/tasks/contact-tasks';
 import { NumberPicker } from '@/components/whatsapp/number-picker';
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -503,6 +504,12 @@ export function ContactDetailView({
                   {t('tabs.deals')}
                 </TabsTrigger>
                 <TabsTrigger
+                  value="tasks"
+                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                >
+                  Follow-ups
+                </TabsTrigger>
+                <TabsTrigger
                   value="activity"
                   className="data-active:bg-muted data-active:text-primary text-muted-foreground"
                 >
@@ -768,6 +775,15 @@ export function ContactDetailView({
                       </div>
                     ))}
                   </div>
+                )}
+              </TabsContent>
+
+              {/* Follow-ups Tab */}
+              <TabsContent value="tasks" className="flex-1 overflow-y-auto px-4 py-3">
+                {contact && (
+                  <ContactTasks
+                    contact={{ id: contact.id, name: contact.name ?? null, phone: contact.phone ?? null, email: contact.email ?? null }}
+                  />
                 )}
               </TabsContent>
 
