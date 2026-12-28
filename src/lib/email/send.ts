@@ -40,6 +40,16 @@ export interface OutgoingEmail {
 
 export class EmailConfigError extends Error {}
 
+/**
+ * One Resend key for the whole CRM (Vercel env RESEND_API_KEY). Brands that
+ * send with Resend use it, so each brand's saved secret stays its mailbox
+ * password, which the Email inbox still needs for IMAP.
+ */
+export function accountResendKey(): string | null {
+  const key = process.env.RESEND_API_KEY?.trim();
+  return key ? key : null;
+}
+
 export async function loadBrandSecret(db: SupabaseClient, brandId: string): Promise<string | null> {
   const { data } = await db
     .from('brand_email_secrets')
@@ -59,10 +69,12 @@ function fromHeader(brand: BrandSender): string {
 export function senderProblem(brand: BrandSender, hasSecret: boolean): string | null {
   if (!brand.email_provider) return 'Choose how this brand sends email in Settings → Brands & lead forms.';
   if (!brand.email_from_address) return 'Add a From address for this brand.';
-  if (!hasSecret) {
-    return brand.email_provider === 'smtp'
-      ? 'Add the mailbox password for this brand.'
-      : 'Add the Resend API key for this brand.';
+  if (brand.email_provider === 'resend') {
+    if (!accountResendKey() && !hasSecret) {
+      return 'Add the Resend API key to the CRM (RESEND_API_KEY in Vercel).';
+    }
+  } else if (!hasSecret) {
+    return 'Add the mailbox password for this brand.';
   }
   if (brand.email_provider === 'smtp' && (!brand.smtp_host || !brand.smtp_port)) {
     return 'Add the SMTP server and port for this brand.';
@@ -88,7 +100,7 @@ export async function sendBrandEmail(
   if (brand.email_provider === 'resend') {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${accountResendKey() ?? secret}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: fromHeader(brand),
         to: [mail.to],

@@ -544,9 +544,11 @@ function BrandCard({
               </>
             ) : null}
             {provider === 'resend' ? (
-              <Field label={brand.has_email_secret ? 'Resend API key (saved — type to replace)' : 'Resend API key'}>
-                <Input type="password" autoComplete="off" value={secret} disabled={!editable} onChange={(e) => setSecret(e.target.value)} />
-              </Field>
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Sends through the CRM&apos;s Resend account (one key for all brands, set as RESEND_API_KEY in Vercel).
+                The From address must be on a domain verified in Resend. This brand&apos;s saved mailbox password is kept
+                for the Email inbox.
+              </p>
             ) : null}
           </div>
           <Field label="Footer under every campaign (address, why they get this email)">
