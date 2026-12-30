@@ -232,6 +232,13 @@ export async function syncBrandInbox(db: SupabaseClient, brand: InboxBrand, dead
           const v = parsed.headers.get(k);
           if (v != null) headers[k] = typeof v === 'string' ? v : JSON.stringify(v);
         }
+        // mailparser folds every List-* header into one "list" object
+        // ({ unsubscribe: … }), so "list-unsubscribe" is never set above.
+        // Without this every newsletter skipped the newsletter rule.
+        const list = parsed.headers.get('list') as { unsubscribe?: unknown } | undefined;
+        if (!headers['list-unsubscribe'] && list && typeof list === 'object' && list.unsubscribe) {
+          headers['list-unsubscribe'] = JSON.stringify(list.unsubscribe);
+        }
         const contactId = await isKnownContact(db, brand.account_id, from?.address ?? null);
         const cls = classifyEmail({
           fromEmail: from?.address ?? null,

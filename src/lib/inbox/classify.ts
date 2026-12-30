@@ -37,7 +37,13 @@ export interface Classification {
   reason: string;
 }
 
-const NO_REPLY = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|notifications?|alerts?|bounce[s]?|newsletter|news|updates?|info-noreply|marketing|hello@mail)\b/i;
+// Matches the whole local part or one dash/dot-separated piece of it, so
+// "messages-noreply" (LinkedIn) and "notification+abc" count too.
+const NO_REPLY =
+  /(^|[._+-])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|notifications?|alerts?|bounces?|newsletters?|news|updates?|marketing|digest|info-noreply)([._+-]|$)/i;
+
+// Platforms whose mail is account news, not enquiries.
+const PLATFORM_DOMAINS = /(^|\.)(linkedin\.com|etsy\.com|judge\.me|facebookmail\.com|mailchimp\.com|mcsv\.net|mailchi\.mp)$/i;
 
 const FORM_NOTIFICATION =
   /(new (trade )?enquiry|new (form )?submission|new message from|contact form|new customer message|website enquiry|form submission|elementor|you('|’)ve received a new|new lead)/i;
@@ -85,7 +91,12 @@ export function classifyEmail(input: ClassifyInput): Classification {
   if (own) {
     return { category: 'other', reason: 'Sent from our own domain' };
   }
-  if (NO_REPLY.test(local) || headers['list-unsubscribe'] || /^(bulk|list|junk)$/i.test(headers['precedence'] ?? '')) {
+  if (
+    NO_REPLY.test(local) ||
+    (domain && PLATFORM_DOMAINS.test(domain)) ||
+    headers['list-unsubscribe'] ||
+    /^(bulk|list|junk)$/i.test(headers['precedence'] ?? '')
+  ) {
     return { category: 'other', reason: 'Newsletter or automatic notification' };
   }
   const haystack = `${subject}\n${text}`;
