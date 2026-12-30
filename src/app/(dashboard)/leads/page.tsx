@@ -35,6 +35,12 @@ const STATUS_STYLE: Record<LeadStatus, string> = {
   qualified: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
   converted: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   junk: 'bg-muted text-muted-foreground',
+  attempted: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  pre_qualified: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400',
+  quote_sent: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
+  contact_later: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+  not_qualified: 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
+  lost: 'bg-red-500/10 text-red-700 dark:text-red-400',
 };
 
 function when(iso: string): string {

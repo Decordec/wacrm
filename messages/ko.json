@@ -49,7 +49,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "reports": "보고서"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -70,7 +71,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "reports": "보고서"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
