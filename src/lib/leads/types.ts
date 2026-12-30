@@ -48,12 +48,30 @@ export interface LeadFormRecord {
 export const LEAD_FORM_COLUMNS =
   'id, brand_id, name, key_prefix, default_channel, default_lead_type, allowed_origins, active, submission_count, last_submission_at, created_at';
 
-export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'junk';
+export type LeadStatus =
+  | 'new'
+  | 'attempted'
+  | 'contacted'
+  | 'pre_qualified'
+  | 'qualified'
+  | 'quote_sent'
+  | 'contact_later'
+  | 'not_qualified'
+  | 'lost'
+  | 'converted'
+  | 'junk';
 
+/** In working order, as in Zoho CRM (migration 071 adds the Zoho ones). */
 export const LEAD_STATUSES: { value: LeadStatus; label: string }[] = [
   { value: 'new', label: 'New' },
+  { value: 'attempted', label: 'Attempted to contact' },
   { value: 'contacted', label: 'Contacted' },
+  { value: 'pre_qualified', label: 'Pre-qualified' },
   { value: 'qualified', label: 'Qualified' },
+  { value: 'quote_sent', label: 'Quote sent' },
+  { value: 'contact_later', label: 'Contact in future' },
+  { value: 'not_qualified', label: 'Not qualified' },
+  { value: 'lost', label: 'Lost' },
   { value: 'converted', label: 'Converted' },
   { value: 'junk', label: 'Junk' },
 ];

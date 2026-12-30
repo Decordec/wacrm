@@ -28,7 +28,7 @@ import {
   Zap,
   Mail,
   UserPlus,
-  Inbox, ListChecks } from "lucide-react";
+  Inbox, ListChecks, BarChart3 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
 // Per-role chip metadata used in the sidebar's account strip + the
@@ -112,6 +112,7 @@ const navSections: { labelKey: string | null; items: NavItem[] }[] = [
       { href: "/leads", labelKey: "leads", icon: UserPlus },
       { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
       { href: "/contacts", labelKey: "contacts", icon: Users },
+      { href: "/reports", labelKey: "reports", icon: BarChart3 },
     ],
   },
   {

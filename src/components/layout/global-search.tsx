@@ -30,6 +30,7 @@ const SCREENS: { label: string; href: string; words: string }[] = [
   { label: 'Contacts', href: '/contacts', words: 'customers people import export' },
   { label: 'Leads', href: '/leads', words: 'enquiries website forms' },
   { label: 'Pipelines', href: '/pipelines', words: 'deals board stages sales' },
+  { label: 'Reports', href: '/reports', words: 'analytics stats numbers conversion win rate csv' },
   { label: 'WhatsApp broadcasts', href: '/broadcasts', words: 'bulk send templates campaign' },
   { label: 'Email campaigns', href: '/campaigns', words: 'newsletter templates bulk email' },
   { label: 'Automations', href: '/automations', words: 'auto reply rules workflow' },
