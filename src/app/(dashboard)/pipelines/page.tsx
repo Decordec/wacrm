@@ -8,6 +8,7 @@ import { PipelineSettings } from "@/components/pipelines/pipeline-settings";
 import { DealForm } from "@/components/pipelines/deal-form";
 import { PipelineAnalytics } from "@/components/pipelines/pipeline-analytics";
 import { AllLeadsTable } from "@/components/pipelines/all-leads-table";
+import { statusForStage } from "@/lib/pipelines/stage-status";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -85,6 +86,8 @@ export default function PipelinesPage() {
   // Saze Home) the combined view is the landing page.
   const [view, setView] = useState<"all" | "board">("board");
   const viewChosen = useRef(false);
+  // The pipeline the combined table is narrowed to, so Add Deal works there.
+  const [allFilterPipelineId, setAllFilterPipelineId] = useState<string | null>(null);
   // A brand picked in the header opens that brand's own board.
   const { crmBrand } = useBrand();
   const brandPipelineId = crmBrand?.pipeline_id ?? null;
@@ -265,20 +268,25 @@ export default function PipelinesPage() {
 
   const handleDealMoved = useCallback(
     async (dealId: string, newStageId: string) => {
+      // The Won / Lost stages close the deal; other stages reopen it.
+      const moved = deals.find((d) => d.id === dealId);
+      const stageName = stages.find((st) => st.id === newStageId)?.name;
+      const status = statusForStage(stageName, moved?.status);
+      const patch = status ? { stage_id: newStageId, status } : { stage_id: newStageId };
       // Optimistic update — board already animated; just persist.
       setDeals((prev) =>
-        prev.map((d) => (d.id === dealId ? { ...d, stage_id: newStageId } : d)),
+        prev.map((d) => (d.id === dealId ? { ...d, ...patch } : d)),
       );
       const { error } = await supabase
         .from("deals")
-        .update({ stage_id: newStageId })
+        .update(patch)
         .eq("id", dealId);
       if (error) {
         toast.error(t("toastFailedMoveDeal"));
         refreshDeals();
       }
     },
-    [supabase, refreshDeals, t],
+    [supabase, refreshDeals, t, deals, stages],
   );
 
   const handleAddDeal = useCallback(
@@ -465,8 +473,23 @@ export default function PipelinesPage() {
           <GatedButton
             canAct={canCreateDeals}
             gateReason={tGate("reasons.createDeals")}
-            disabled={view === "all" || !selectedPipelineId || stages.length === 0}
-            onClick={() => handleAddDeal()}
+            disabled={
+              view === "all" ? !allFilterPipelineId : !selectedPipelineId || stages.length === 0
+            }
+            onClick={() => {
+              if (view === "all" && allFilterPipelineId) {
+                // Open that pipeline's board with the new-deal form; the
+                // form picks the first stage once the stages load.
+                viewChosen.current = true;
+                setSelectedPipelineId(allFilterPipelineId);
+                setView("board");
+                setEditingDeal(null);
+                setDefaultStageId("");
+                setDealFormOpen(true);
+                return;
+              }
+              handleAddDeal();
+            }}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="mr-1 h-4 w-4" />
@@ -496,7 +519,11 @@ export default function PipelinesPage() {
           </GatedButton>
         </div>
       ) : view === "all" ? (
-        <AllLeadsTable pipelines={pipelines} onOpenDeal={openDealFromAll} />
+        <AllLeadsTable
+          pipelines={pipelines}
+          onOpenDeal={openDealFromAll}
+          onPipelineFilterChange={setAllFilterPipelineId}
+        />
       ) : (
         <>
           <PipelineAnalytics stages={stages} deals={deals} />

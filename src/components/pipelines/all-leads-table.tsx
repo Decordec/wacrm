@@ -42,15 +42,22 @@ export function followUpState(
 export function AllLeadsTable({
   pipelines,
   onOpenDeal,
+  onPipelineFilterChange,
 }: {
   pipelines: Pipeline[];
   /** Opens the deal in its own pipeline (board + edit sheet). */
   onOpenDeal: (deal: Deal) => void;
+  /** The one pipeline the table is narrowed to, or null for all of them. */
+  onPipelineFilterChange?: (pipelineId: string | null) => void;
 }) {
   const t = useTranslations("AllLeads");
   const [rows, setRows] = useState<LeadRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pipelineFilter, setPipelineFilter] = useState<string>(ALL);
+  const [pipelineFilter, setPipelineFilterState] = useState<string>(ALL);
+  const setPipelineFilter = (id: string) => {
+    setPipelineFilterState(id);
+    onPipelineFilterChange?.(id === ALL ? null : id);
+  };
   const [statusFilter, setStatusFilter] = useState<string>("open");
   const [query, setQuery] = useState("");
 

@@ -428,6 +428,8 @@ export interface Deal {
   notes?: string;
   expected_close_date?: string;
   status?: DealStatus;
+  /** When the deal was won or lost (set by the database). Migration 059. */
+  closed_at?: string | null;
   created_at: string;
   updated_at?: string;
   contact?: Contact;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { CURRENCIES } from "@/lib/currency";
+import { statusForStage } from "@/lib/pipelines/stage-status";
 import { contactSearchFilter } from "@/lib/contacts/search-filter";
 import {
   CONTACT_PICKER_LIMIT,
@@ -33,7 +34,6 @@ import {
   X,
   Trash2,
   MessageSquare,
-  DollarSign,
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -202,9 +202,12 @@ export function DealForm({
     };
 
     if (deal) {
+      // Saving a deal into the Won / Lost stage closes it; another stage
+      // reopens a closed one.
+      const status = statusForStage(stages.find((st) => st.id === stageId)?.name, deal.status);
       const { error } = await supabase
         .from("deals")
-        .update(payload)
+        .update(status ? { ...payload, status } : payload)
         .eq("id", deal.id);
       if (error) {
         toast.error(t("toastFailedSave"));
@@ -228,7 +231,12 @@ export function DealForm({
       }
       const { error } = await supabase
         .from("deals")
-        .insert({ ...payload, user_id: user.id, account_id: accountId, status: "open" });
+        .insert({
+          ...payload,
+          user_id: user.id,
+          account_id: accountId,
+          status: statusForStage(stages.find((st) => st.id === stageId)?.name, "open") ?? "open",
+        });
       if (error) {
         toast.error(t("toastFailedCreate"));
         setSaving(false);
@@ -341,7 +349,12 @@ export function DealForm({
               <div className="grid gap-2">
                 <Label className="text-muted-foreground">{t("value")}</Label>
                 <div className="relative">
-                  <DollarSign className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <span
+                    aria-hidden
+                    className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                  >
+                    {CURRENCIES.find((c) => c.code === currency)?.symbol ?? currency}
+                  </span>
                   <Input
                     type="number"
                     value={value}

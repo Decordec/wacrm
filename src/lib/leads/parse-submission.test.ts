@@ -77,6 +77,11 @@ describe('normalizeLeadPhone', () => {
     expect(normalizeLeadPhone('0044 20 7946 0958', '91')).toBe('442079460958');
     expect(normalizeLeadPhone('919876543210', '91')).toBe('919876543210');
   });
+  it('keeps a foreign number typed without a plus', () => {
+    expect(normalizeLeadPhone('17788688612', '91')).toBe('17788688612');
+    expect(normalizeLeadPhone('1 778 868 8612', '91')).toBe('17788688612');
+    expect(normalizeLeadPhone('971501234567', '91')).toBe('971501234567');
+  });
   it('rejects junk', () => {
     expect(normalizeLeadPhone('abc', '91')).toBeNull();
     expect(normalizeLeadPhone('12', '91')).toBeNull();
