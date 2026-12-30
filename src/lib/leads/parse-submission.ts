@@ -222,9 +222,10 @@ export function normalizeLeadPhone(raw: string | null, defaultCountryCode: strin
   } else {
     digits = digits.replace(/^0+/, '');
     const cc = defaultCountryCode.replace(/\D/g, '');
-    // A national number (10 digits for India) gets the brand's code;
-    // a number that already starts with the code and is long enough is kept.
-    if (!(digits.startsWith(cc) && digits.length >= 11)) digits = cc + digits;
+    // A national number (10 digits or fewer, e.g. Indian mobiles) gets the
+    // brand's code. A longer number already carries a country code, such
+    // as a Canadian "1 778 868 8612" typed without "+", so it is kept.
+    if (digits.length <= 10) digits = cc + digits;
   }
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
 }

@@ -2381,6 +2381,10 @@
         "rose": {
           "name": "Rosa",
           "tagline": "Atrevido y moderno: para marcas de consumo, creadores y estilo de vida."
+        },
+        "decordec": {
+          "name": "Decordec",
+          "tagline": "Marfil cálido y marrón, el estilo de la casa"
         }
       }
     },
