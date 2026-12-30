@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 
+import { usePathname } from "next/navigation";
+
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -143,6 +145,30 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
     },
     [crmBrands, brands, setBrandId],
   );
+
+  // A link can open a page already scoped to one business, e.g. the
+  // dashboard's brand cards link to /pipelines?brand=<id>. Apply it as the
+  // header pick (so every other screen follows too), then drop the param
+  // so a later header change isn't overridden by a stale URL.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!ready || crmBrands.length === 0) return;
+    let wanted: string | null = null;
+    try {
+      wanted = new URLSearchParams(window.location.search).get("brand");
+    } catch {
+      return;
+    }
+    if (!wanted) return;
+    if (wanted === ALL_BRANDS || crmBrands.some((b) => b.id === wanted)) {
+      // Syncing from the URL (an external source) is what this effect is for.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (wanted !== crmBrandId) setCrmBrandId(wanted);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("brand");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [pathname, ready, crmBrands, crmBrandId, setCrmBrandId]);
 
   const value = useMemo<BrandContextValue>(() => {
     const byId = new Map(brands.map((b) => [b.id, b]));
