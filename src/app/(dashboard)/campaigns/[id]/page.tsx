@@ -90,8 +90,11 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
-  const { profile, isAdmin, accountId } = useAuth();
+  const { profile, accountId } = useAuth();
   const canEdit = useCan('send-messages');
+  // Owners and admins, same rule as the send API. useAuth().isAdmin reads the
+  // legacy profiles.role column, which is 'user' even for the account owner.
+  const isAdmin = useCan('edit-settings');
 
   const [campaign, setCampaign] = useState<EmailCampaignRecord | null>(null);
   const [draft, setDraft] = useState<EmailCampaignRecord | null>(null);
