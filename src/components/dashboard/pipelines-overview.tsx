@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { BrandLogo } from '@/components/brand/brand-logo'
 import { brandForLabel } from '@/lib/brand-assets'
 import { useBrand } from '@/hooks/use-brand'
+import { brandScopedHref, pipelineHref } from '@/lib/dashboard/brand-links'
 import { Skeleton } from './skeleton'
 
 interface NumberRow {
@@ -46,7 +47,7 @@ export function PipelinesOverview({
   const [numbers, setNumbers] = useState<NumberRow[] | null>(null)
   const [counts, setCounts] = useState<PeriodCounts | null>(null)
 
-  const { crmBrand } = useBrand()
+  const { crmBrand, crmBrands } = useBrand()
   const allPipelines = data?.pipeline.pipelines ?? []
   // With a brand picked in the header, show only that brand's pipeline.
   const pipelines =
@@ -171,7 +172,7 @@ export function PipelinesOverview({
                   </span>
                 ) : (
                   <Link
-                    href="/settings?tab=whatsapp"
+                    href={brandScopedHref('/settings?tab=whatsapp', p.id, crmBrands)}
                     className="inline-flex items-center gap-1.5 rounded-full bg-status-serious/10 px-2 py-0.5 font-medium text-status-serious hover:underline"
                   >
                     <MessageCircle className="size-3.5" aria-hidden />
@@ -181,7 +182,7 @@ export function PipelinesOverview({
               </div>
               <CardAction>
                 <Link
-                  href="/pipelines"
+                  href={pipelineHref(p.id, crmBrands)}
                   className={buttonVariants({ variant: 'ghost', size: 'sm' })}
                   aria-label={t('openPipeline', { name: p.name })}
                 >
@@ -259,7 +260,7 @@ export function PipelinesOverview({
                   </span>
                 </div>
                 {stats && stats.idleDeals > 0 ? (
-                  <Link href="/pipelines" className="flex items-center gap-1.5 text-status-serious hover:underline">
+                  <Link href={pipelineHref(p.id, crmBrands)} className="flex items-center gap-1.5 text-status-serious hover:underline">
                     <AlertTriangle className="size-3.5" aria-hidden />
                     {t('idle', { count: stats.idleDeals })}
                   </Link>

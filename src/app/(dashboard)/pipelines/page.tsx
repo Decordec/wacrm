@@ -88,6 +88,10 @@ export default function PipelinesPage() {
   // A brand picked in the header opens that brand's own board.
   const { crmBrand } = useBrand();
   const brandPipelineId = crmBrand?.pipeline_id ?? null;
+  // A link can name the exact pipeline to open (?pipeline=<id>, e.g. from a
+  // brand's card on the dashboard). Read once, then dropped from the URL so
+  // a later header brand change still wins.
+  const linkedPipelineId = useRef<string | null | undefined>(undefined);
 
   // Dialog / sheet state
   const [newPipelineOpen, setNewPipelineOpen] = useState(false);
@@ -182,8 +186,24 @@ export default function PipelinesPage() {
 
       if (cancelled) return;
       setPipelines(list);
-      const brandPipeline = brandPipelineId && list.some((p) => p.id === brandPipelineId) ? brandPipelineId : null;
-      if (!viewChosen.current) setView(brandPipeline ? "board" : list.length > 1 ? "all" : "board");
+      if (linkedPipelineId.current === undefined) {
+        linkedPipelineId.current = new URLSearchParams(window.location.search).get("pipeline");
+      }
+      const linked = linkedPipelineId.current;
+      const linkedPipeline = linked && list.some((p) => p.id === linked) ? linked : null;
+      if (linked) {
+        linkedPipelineId.current = null;
+        const url = new URL(window.location.href);
+        url.searchParams.delete("pipeline");
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      }
+      const brandPipeline =
+        linkedPipeline ??
+        (brandPipelineId && list.some((p) => p.id === brandPipelineId) ? brandPipelineId : null);
+      if (linkedPipeline) {
+        viewChosen.current = false;
+        setView("board");
+      } else if (!viewChosen.current) setView(brandPipeline ? "board" : list.length > 1 ? "all" : "board");
       if (list.length > 0) {
         setSelectedPipelineId((prev) =>
           brandPipeline ?? (prev && list.some((p) => p.id === prev) ? prev : list[0].id),

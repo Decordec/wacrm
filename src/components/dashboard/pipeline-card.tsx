@@ -19,6 +19,8 @@ import { formatCurrency } from '@/lib/currency'
 import { BrandLogo } from '@/components/brand/brand-logo'
 import { brandForLabel } from '@/lib/brand-assets'
 import { ratio, type DashboardOverview } from '@/lib/dashboard/overview'
+import { useBrand } from '@/hooks/use-brand'
+import { pipelineHref } from '@/lib/dashboard/brand-links'
 import { EmptyState } from './empty-state'
 import { Skeleton } from './skeleton'
 
@@ -32,6 +34,7 @@ export function PipelineCard({
   const t = useTranslations('Dashboard.overview.pipeline')
   const format = useFormatter()
   const [chosen, setChosen] = useState<string | null>(null)
+  const { crmBrands } = useBrand()
 
   const pipelines = data?.pipeline.pipelines ?? []
   const pipelineId = chosen && pipelines.some((p) => p.id === chosen) ? chosen : (pipelines[0]?.id ?? null)
@@ -73,7 +76,7 @@ export function PipelineCard({
               </SelectContent>
             </Select>
           ) : (
-            <Link href="/pipelines" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            <Link href={pipelineId ? pipelineHref(pipelineId, crmBrands) : '/pipelines'} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
               {t('link')}
             </Link>
           )}
@@ -129,7 +132,7 @@ export function PipelineCard({
             </div>
             {stats && stats.idleDeals > 0 ? (
               <Link
-                href="/pipelines"
+                href={pipelineId ? pipelineHref(pipelineId, crmBrands) : '/pipelines'}
                 className="flex items-center gap-1.5 text-status-serious hover:underline"
               >
                 <AlertTriangle className="size-3.5" aria-hidden />
