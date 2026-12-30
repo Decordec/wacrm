@@ -38,6 +38,8 @@ import {
 } from '@/lib/leads/types';
 import { previewHtml, STATUS_LABEL } from '@/components/campaigns/preview';
 import { EmailBuilder, themeFor } from '@/components/campaigns/email-builder';
+import { HtmlImportButton, type ImportedHtml } from '@/components/campaigns/html-import';
+import { ensureHtmlDocument } from '@/lib/email/import-html';
 import { parseBlocks, renderBlocks, STARTER_LAYOUTS, type EmailBlock } from '@/lib/email/blocks';
 
 const selectClass =
@@ -112,18 +114,18 @@ export default function CampaignsPage() {
     else await load();
   }
 
-  async function createTemplate(brand: BrandLite, layoutKey: string) {
+  async function createTemplate(brand: BrandLite, layoutKey: string, imported?: { name: string; html: string }) {
     if (!accountId) return;
-    const layout = STARTER_LAYOUTS.find((l) => l.key === layoutKey);
+    const layout = imported ? undefined : STARTER_LAYOUTS.find((l) => l.key === layoutKey);
     const theme = themeFor(brand);
     const { data, error } = await supabase
       .from('email_templates')
       .insert({
         account_id: accountId,
         brand_id: brand.id,
-        name: layout ? `${brand.name} - ${layout.name}` : `${brand.name} - Base Template`,
+        name: imported ? imported.name.slice(0, 200) : layout ? `${brand.name} - ${layout.name}` : `${brand.name} - Base Template`,
         subject: layout ? layout.subject(brand.name) : `News from ${brand.name}`,
-        html: layout ? renderBlocks(layout.blocks(theme), theme) : baseTemplateHtml(brand),
+        html: imported ? imported.html : layout ? renderBlocks(layout.blocks(theme), theme) : baseTemplateHtml(brand),
       })
       .select('*')
       .single();
@@ -328,6 +330,13 @@ export default function CampaignsPage() {
         brands={brands}
         defaultBrand={brandId === 'all' ? brands[0]?.id ?? '' : brandId}
         onPick={(b, layout) => void createTemplate(b, layout)}
+        onImport={(b, r) => void createTemplate(b, '', { name: r.title || `${b.name} - Uploaded design`, html: r.html })}
+        onBlankHtml={(b) =>
+          void createTemplate(b, '', {
+            name: `${b.name} - Custom HTML`,
+            html: '<!-- Paste your email HTML here -->\n<div style="font-family:Arial,sans-serif;padding:24px">Your email</div>',
+          })
+        }
       />
 
       <TemplateDialog
@@ -361,6 +370,9 @@ function NewCampaignDialog({
   const [brand, setBrand] = useState(defaultBrand);
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState('');
+  const [uploaded, setUploaded] = useState<ImportedHtml | null>(null);
+  const [pasted, setPasted] = useState('');
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const brandTemplates = templates.filter((t) => t.brand_id === brand || t.brand_id === null);
@@ -370,6 +382,9 @@ function NewCampaignDialog({
     if (!b || !accountId) return;
     setBusy(true);
     const t = templates.find((x) => x.id === templateId);
+    const ownHtml =
+      templateId === '__upload' ? uploaded?.html ?? null : templateId === '__paste' && pasted.trim() ? ensureHtmlDocument(pasted.trim()) : null;
+    const html = ownHtml ?? t?.html ?? baseTemplateHtml(b);
     const { data, error } = await supabase
       .from('email_campaigns')
       .insert({
@@ -379,10 +394,21 @@ function NewCampaignDialog({
         name: name.trim(),
         subject: t?.subject ?? '',
         preheader: t?.preheader ?? null,
-        html: t?.html ?? baseTemplateHtml(b),
+        html,
       })
       .select('id')
       .single();
+    if (!error && ownHtml && saveAsTemplate) {
+      const { error: tErr } = await supabase.from('email_templates').insert({
+        account_id: accountId,
+        brand_id: b.id,
+        name: (uploaded?.title && templateId === '__upload' ? uploaded.title : name.trim()).slice(0, 200),
+        subject: '',
+        html: ownHtml,
+      });
+      if (tErr) toast.error(`Campaign created, but the template was not saved: ${tErr.message}`);
+      else toast.success('Also saved as a template');
+    }
     setBusy(false);
     if (error) {
       toast.error(error.message);
@@ -416,15 +442,56 @@ function NewCampaignDialog({
             <Label className="text-xs text-muted-foreground">Start from</Label>
             <select className={selectClass} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               <option value="">Base layout</option>
-              {brandTemplates.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
+              <option value="__upload">Upload my own design (.html or .zip)</option>
+              <option value="__paste">Paste HTML code</option>
+              {brandTemplates.length ? (
+                <optgroup label="Saved templates">
+                  {brandTemplates.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
           </div>
+          {templateId === '__upload' ? (
+            <div className="space-y-2 rounded-md border border-dashed p-3">
+              <HtmlImportButton
+                onImported={(r) => {
+                  setUploaded(r);
+                  if (!name.trim() && r.title) setName(r.title);
+                }}
+              />
+              {uploaded ? (
+                <iframe title="Uploaded design" className="pointer-events-none h-40 w-full rounded border bg-white" srcDoc={uploaded.html} sandbox="" />
+              ) : (
+                <p className="text-xs text-muted-foreground">An .html file, or a .zip with the .html and its images. You can edit it after.</p>
+              )}
+            </div>
+          ) : null}
+          {templateId === '__paste' ? (
+            <Textarea
+              rows={6}
+              className="font-mono text-xs"
+              placeholder="<html>…your email…</html>"
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+            />
+          ) : null}
+          {templateId === '__upload' || templateId === '__paste' ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={saveAsTemplate} onChange={(e) => setSaveAsTemplate(e.target.checked)} />
+              Also save it as a template for next time
+            </label>
+          ) : null}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={create} disabled={busy || !name.trim() || !brand}>Create draft</Button>
+          <Button
+            onClick={create}
+            disabled={busy || !name.trim() || !brand || (templateId === '__upload' && !uploaded) || (templateId === '__paste' && !pasted.trim())}
+          >
+            Create draft
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -530,7 +597,16 @@ function TemplateDialog({
               <EmailBuilder blocks={blocks} theme={theme} onChange={setBlocksAndHtml} />
             ) : (
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">HTML (editing here leaves the visual editor)</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs text-muted-foreground">HTML (editing here leaves the visual editor)</Label>
+                  <HtmlImportButton
+                    label="Replace with upload"
+                    onImported={(r) => {
+                      setBlocks(null);
+                      setDraft((d) => (d ? { ...d, html: r.html, name: d.name || r.title || d.name } : d));
+                    }}
+                  />
+                </div>
                 <Textarea
                   rows={16}
                   className="font-mono text-xs"
@@ -560,12 +636,16 @@ function TemplateGallery({
   brands,
   defaultBrand,
   onPick,
+  onImport,
+  onBlankHtml,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   brands: BrandLite[];
   defaultBrand: string;
   onPick: (brand: BrandLite, layoutKey: string) => void;
+  onImport: (brand: BrandLite, r: ImportedHtml) => void;
+  onBlankHtml: (brand: BrandLite) => void;
 }) {
   const [brandId, setBrandId] = useState(defaultBrand);
   const brand = brands.find((b) => b.id === (brandId || defaultBrand)) ?? brands[0];
@@ -575,7 +655,9 @@ function TemplateGallery({
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>New email template</DialogTitle>
-          <DialogDescription>Pick a layout. It opens in the visual editor in the brand&apos;s colours and logo.</DialogDescription>
+          <DialogDescription>
+            Pick a layout to edit in the visual editor, upload your own design (.html, or a .zip with its images), or paste HTML code.
+          </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">
           <Label className="text-xs text-muted-foreground">Brand</Label>
@@ -584,6 +666,22 @@ function TemplateGallery({
               <option key={b.id} value={b.id}>{b.name}</option>
             ))}
           </select>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-4">
+            <div className="text-sm font-medium">Upload your own design</div>
+            <div className="text-xs text-muted-foreground">
+              An .html file, or a .zip with the .html and its images folder (as exported from Zoho, Mailchimp, Canva or a designer). Images are uploaded for you.
+            </div>
+            <HtmlImportButton onImported={(r) => brand && onImport(brand, r)} />
+          </div>
+          <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-4">
+            <div className="text-sm font-medium">Paste HTML code</div>
+            <div className="text-xs text-muted-foreground">Opens an empty template in the HTML editor with a live preview next to it.</div>
+            <Button size="sm" variant="outline" disabled={!brand} onClick={() => brand && onBlankHtml(brand)}>
+              <FileText className="size-4" /> Write or paste HTML
+            </Button>
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {STARTER_LAYOUTS.map((l) => (

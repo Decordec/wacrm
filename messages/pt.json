@@ -1109,7 +1109,10 @@
         "subtitle": "Selecione um modelo de mensagem aprovado para o seu disparo.",
         "noTemplates": "Nenhum modelo disponível.",
         "createFirst": "Crie um modelo em Configurações primeiro.",
-        "errorLoad": "Falha ao carregar os modelos"
+        "errorLoad": "Falha ao carregar os modelos",
+        "refresh": "Atualizar",
+        "createNew": "Novo modelo",
+        "createHint": "“Novo modelo” abre o editor em outra aba (texto, cabeçalho com imagem/vídeo/PDF, botões). A Meta aprova a maioria em minutos; depois clique em Atualizar."
       },
       "selectAudience": {
         "title": "Selecionar público",

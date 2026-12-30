@@ -5,11 +5,11 @@
 // test send, send now / schedule), then follow its results.
 // ============================================================
 
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowLeft, CalendarClock, Loader2, Pause, Play, Send, Trash2, Users, X } from 'lucide-react';
+import { ArrowLeft, BookmarkPlus, CalendarClock, Loader2, Pause, Play, Send, Trash2, Users, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,6 +31,9 @@ import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { LEAD_STATUSES, type EmailCampaignRecord, type EmailTemplateRecord } from '@/lib/leads/types';
 import { previewHtml, STATUS_LABEL } from '@/components/campaigns/preview';
+import { EmailBuilder, themeFor } from '@/components/campaigns/email-builder';
+import { HtmlImportButton } from '@/components/campaigns/html-import';
+import { parseBlocks, renderBlocks, STARTER_LAYOUTS, type EmailBlock } from '@/lib/email/blocks';
 
 interface Recipient {
   id: string;
@@ -87,12 +90,17 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, accountId } = useAuth();
   const canEdit = useCan('send-messages');
 
   const [campaign, setCampaign] = useState<EmailCampaignRecord | null>(null);
   const [draft, setDraft] = useState<EmailCampaignRecord | null>(null);
-  const [brand, setBrand] = useState<{ id: string; name: string; email_provider: string | null; email_from_address: string | null; has_email_secret: boolean } | null>(null);
+  const [brand, setBrand] = useState<{ id: string; name: string; website: string | null; email_provider: string | null; email_from_address: string | null; has_email_secret: boolean } | null>(null);
+  // null = not decided yet (set from the first loaded html)
+  const [blocks, setBlocks] = useState<EmailBlock[] | null>(null);
+  const [mode, setMode] = useState<'visual' | 'html' | null>(null);
+  const [savingTpl, setSavingTpl] = useState(false);
+  const editorInit = useRef(false);
   const [templates, setTemplates] = useState<EmailTemplateRecord[]>([]);
   const [leadTypes, setLeadTypes] = useState<string[]>([]);
   const [leadChannels, setLeadChannels] = useState<string[]>([]);
@@ -117,8 +125,14 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
     const camp = c as EmailCampaignRecord;
     setCampaign(camp);
     setDraft((d) => d ?? camp);
+    if (!editorInit.current) {
+      editorInit.current = true;
+      const parsed = parseBlocks(camp.html);
+      setBlocks(parsed);
+      setMode(parsed ? 'visual' : 'html');
+    }
     const [b, t, l, tg, r] = await Promise.all([
-      supabase.from('brands').select('id, name, email_provider, email_from_address, has_email_secret').eq('id', camp.brand_id).maybeSingle(),
+      supabase.from('brands').select('id, name, website, email_provider, email_from_address, has_email_secret').eq('id', camp.brand_id).maybeSingle(),
       supabase.from('email_templates').select('*').or(`brand_id.eq.${camp.brand_id},brand_id.is.null`).order('name'),
       supabase.from('leads').select('lead_type, lead_channel').eq('brand_id', camp.brand_id).limit(2000),
       supabase.from('tags').select('id, name').order('name'),
@@ -192,6 +206,32 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
 
   const set = <K extends keyof EmailCampaignRecord>(k: K, v: EmailCampaignRecord[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
   const setAud = (k: keyof EmailCampaignRecord['audience'], v: unknown) => setDraft((d) => (d ? { ...d, audience: { ...d.audience, [k]: v } } : d));
+  const theme = themeFor(brand ?? undefined);
+  const setHtml = (html: string, nextBlocks: EmailBlock[] | null) => {
+    setBlocks(nextBlocks);
+    setDraft((d) => (d ? { ...d, html } : d));
+  };
+
+  async function saveAsTemplate() {
+    if (!draft || !campaign || !accountId) return;
+    const tplName = window.prompt('Template name', draft.name);
+    if (!tplName?.trim()) return;
+    setSavingTpl(true);
+    const { error } = await supabase.from('email_templates').insert({
+      account_id: accountId,
+      brand_id: campaign.brand_id,
+      name: tplName.trim().slice(0, 200),
+      subject: draft.subject,
+      preheader: draft.preheader,
+      html: draft.html,
+    });
+    setSavingTpl(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success('Saved as a template');
+      await load();
+    }
+  }
 
   async function save(quiet = false) {
     if (!draft) return false;
@@ -358,7 +398,12 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
                       value=""
                       onChange={(e) => {
                         const t = templates.find((x) => x.id === e.target.value);
-                        if (t) setDraft((d) => (d ? { ...d, html: t.html, subject: d.subject || t.subject, preheader: d.preheader || t.preheader } : d));
+                        if (t) {
+                          const parsed = parseBlocks(t.html);
+                          setBlocks(parsed);
+                          setMode(parsed ? 'visual' : 'html');
+                          setDraft((d) => (d ? { ...d, html: t.html, subject: d.subject || t.subject, preheader: d.preheader || t.preheader } : d));
+                        }
                       }}
                     >
                       <option value="">Choose…</option>
@@ -368,12 +413,55 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
                     </select>
                   </div>
                 ) : null}
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
-                    Email HTML. Merge tags: {'{{first_name}} {{name}} {{company}} {{email}} {{brand}}'}, with a fallback like {'{{first_name|there}}'}
-                  </Label>
-                  <Textarea rows={14} className="font-mono text-xs" value={draft.html} onChange={(e) => set('html', e.target.value)} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-1 gap-1 rounded-lg bg-muted p-1 text-sm">
+                    {(['visual', 'html'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          if (m === 'visual' && !blocks) {
+                            if (!window.confirm('Start the visual editor from a blank layout? Your current HTML will be replaced when you edit blocks.')) return;
+                            const start = STARTER_LAYOUTS[0].blocks(theme);
+                            setHtml(renderBlocks(start, theme), start);
+                          }
+                          setMode(m);
+                        }}
+                        className={cn('flex-1 rounded-md px-3 py-1', mode === m ? 'bg-background shadow-sm' : 'text-muted-foreground')}
+                      >
+                        {m === 'visual' ? 'Visual editor' : 'HTML'}
+                      </button>
+                    ))}
+                  </div>
+                  <HtmlImportButton
+                    label="Upload HTML / ZIP"
+                    onImported={(r) => {
+                      setHtml(r.html, null);
+                      setMode('html');
+                    }}
+                  />
+                  <Button type="button" size="sm" variant="outline" disabled={savingTpl} onClick={() => void saveAsTemplate()}>
+                    <BookmarkPlus className="size-4" /> Save as template
+                  </Button>
                 </div>
+                {mode === 'visual' && blocks ? (
+                  <EmailBuilder blocks={blocks} theme={theme} onChange={(next) => setHtml(renderBlocks(next, theme), next)} />
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">
+                      Email HTML. Merge tags: {'{{first_name}} {{name}} {{company}} {{email}} {{brand}}'}, with a fallback like {'{{first_name|there}}'}
+                    </Label>
+                    <Textarea
+                      rows={14}
+                      className="font-mono text-xs"
+                      value={draft.html}
+                      onChange={(e) => {
+                        setBlocks(null);
+                        set('html', e.target.value);
+                      }}
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
 
