@@ -1109,7 +1109,10 @@
         "subtitle": "Select an approved message template for your broadcast.",
         "noTemplates": "No templates available.",
         "createFirst": "Create a template in Settings first.",
-        "errorLoad": "Failed to load templates"
+        "errorLoad": "Failed to load templates",
+        "refresh": "Refresh",
+        "createNew": "New template",
+        "createHint": "“New template” opens the template builder in a new tab (text, image/video/PDF header, buttons). Meta approves most templates within minutes; then press Refresh here."
       },
       "selectAudience": {
         "title": "Select Audience",

@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
-import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ArrowRight } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Loader2, FileText, ArrowRight, Plus, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { resolveNumberWaba, wabaTemplateFilter } from '@/lib/whatsapp/template-scope';
 
@@ -34,6 +34,7 @@ export function Step1ChooseTemplate({
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -64,7 +65,7 @@ export function Step1ChooseTemplate({
     setLoading(true);
     fetchTemplates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [whatsappConfigId]);
+  }, [whatsappConfigId, reloadKey]);
 
   if (loading) {
     return (
@@ -84,12 +85,23 @@ export function Step1ChooseTemplate({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold text-foreground">{t('chooseTemplate.title')}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('chooseTemplate.subtitle')}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">{t('chooseTemplate.title')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t('chooseTemplate.subtitle')}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)}>
+            <RefreshCw className="h-4 w-4" /> {t('chooseTemplate.refresh')}
+          </Button>
+          <a href="/settings?tab=templates" target="_blank" rel="noopener" className={buttonVariants({ size: 'sm' })}>
+            <Plus className="h-4 w-4" /> {t('chooseTemplate.createNew')}
+          </a>
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground">{t('chooseTemplate.createHint')}</p>
 
       {templates.length === 0 ? (
         <div className="flex h-48 flex-col items-center justify-center rounded-xl border border-border bg-card/50">

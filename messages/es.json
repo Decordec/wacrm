@@ -1109,7 +1109,10 @@
         "subtitle": "Selecciona una plantilla de mensaje aprobada para tu difusión.",
         "noTemplates": "No hay plantillas disponibles.",
         "createFirst": "Primero crea una plantilla en Configuración.",
-        "errorLoad": "Error al cargar las plantillas"
+        "errorLoad": "Error al cargar las plantillas",
+        "refresh": "Actualizar",
+        "createNew": "Nueva plantilla",
+        "createHint": "“Nueva plantilla” abre el editor en otra pestaña (texto, cabecera con imagen/vídeo/PDF, botones). Meta aprueba la mayoría en minutos; luego pulsa Actualizar."
       },
       "selectAudience": {
         "title": "Seleccionar audiencia",
