@@ -29,6 +29,16 @@ describe('classifyEmail', () => {
     expect(classifyEmail({ ...base, knownContact: true, fromEmail: 'a@b.com', subject: 'Thanks', text: 'Got the parcel.' }).category).toBe('customer');
     expect(classifyEmail({ ...base, knownContact: true, fromEmail: 'a@b.com', subject: 'Re: samples', text: 'Can you quote 50 more?' }).category).toBe('lead');
   });
+  it('sorts platform notifications as other, even with enquiry words', () => {
+    const li = classifyEmail({ ...base, fromEmail: 'messages-noreply@linkedin.com', subject: 'People are noticing your page', text: 'discover potential new clients interested in your page' });
+    expect(li.category).toBe('other');
+    const etsy = classifyEmail({ ...base, fromEmail: 'hello@etsy.com', subject: 'This week in your shop', text: 'prices and wholesale tips' });
+    expect(etsy.category).toBe('other');
+  });
+  it('does not treat a person named like a keyword as no-reply', () => {
+    const r = classifyEmail({ ...base, fromEmail: 'newsom@buyer.com', subject: 'Quote please', text: 'price list' });
+    expect(r.category).toBe('lead');
+  });
   it('leaves the rest unsorted', () => {
     expect(classifyEmail({ ...base, fromEmail: 'a@b.com', subject: 'Hello', text: 'Call me back' }).category).toBe('unsorted');
   });
