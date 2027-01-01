@@ -769,6 +769,9 @@ async function importCoexMessage(args: {
 
   const contactOutcome = await findOrCreateContact(accountId, ownerId, identity)
   if (!contactOutcome) return false
+  // Imported history and phone echoes belong to this number's brand, so
+  // brand broadcasts and contact-page sends use the right number.
+  await claimContactBrand(contactOutcome.contact, configId)
   const convResult = await findOrCreateConversation(
     accountId,
     ownerId,
@@ -891,6 +894,10 @@ async function processMessage(
     if (brandError) {
       console.warn('[webhook] could not stamp contact brand:', brandError.message)
     }
+  } else {
+    // An existing contact with no brand yet (e.g. created by a
+    // coexistence history import) takes this number's brand.
+    await claimContactBrand(contactRecord, number.id)
   }
 
   // Find or create conversation
@@ -1600,6 +1607,34 @@ function contactIdentityPatch(
   }
 
   return Object.keys(patch).length > 0 ? patch : null
+}
+
+/**
+ * Give a contact that has no brand yet the brand of the number it is
+ * talking to. A contact that already has a brand keeps it (first brand
+ * wins), and the update is conditional so a concurrent claim can't be
+ * overwritten. Best-effort: a failure never drops the message.
+ */
+async function claimContactBrand(contact: ContactRow, configId: string): Promise<void> {
+  const row = contact as { id: string; brand_config_id?: string | null }
+  if (row.brand_config_id) return
+  try {
+    const { error } = await supabaseAdmin()
+      .from('contacts')
+      .update({ brand_config_id: configId })
+      .eq('id', row.id)
+      .is('brand_config_id', null)
+    if (error) {
+      console.warn('[webhook] could not stamp contact brand:', error.message)
+      return
+    }
+    row.brand_config_id = configId
+  } catch (err) {
+    console.warn(
+      '[webhook] could not stamp contact brand:',
+      err instanceof Error ? err.message : err
+    )
+  }
 }
 
 async function findOrCreateContact(

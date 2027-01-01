@@ -395,6 +395,7 @@ beforeEach(() => {
   h.state.recipientUpdates = []
   mockFindExistingContact.mockResolvedValue({
     id: 'contact-1',
+    brand_config_id: 'cfg-1',
     name: 'Ada',
     phone: '15551230000',
   })
@@ -802,6 +803,7 @@ describe('inbound webhook: business-scoped user IDs (#519)', () => {
     // The row the first message created.
     h.state.contactByWaUserId = {
       id: 'contact-bsuid',
+      brand_config_id: 'cfg-1', // already has a brand
       name: 'Sheena Nelson',
       phone: '',
       wa_user_id: 'US.13491208655302741918',
@@ -826,6 +828,7 @@ describe('inbound webhook: business-scoped user IDs (#519)', () => {
     // this row instead of forking a new one.
     mockFindExistingContact.mockResolvedValue({
       id: 'contact-1',
+      brand_config_id: 'cfg-1', // already has a brand
       name: 'Pablo',
       phone: '16505551234',
     })
@@ -861,6 +864,7 @@ describe('inbound webhook: business-scoped user IDs (#519)', () => {
   it('fills in the phone once Meta finally discloses it', async () => {
     h.state.contactByWaUserId = {
       id: 'contact-bsuid',
+      brand_config_id: 'cfg-1', // already has a brand
       name: 'Sheena Nelson',
       phone: '',
       wa_user_id: 'US.13491208655302741918',
@@ -916,6 +920,36 @@ describe('inbound webhook: business-scoped user IDs (#519)', () => {
   })
 })
 
+describe('inbound webhook: contact brand', () => {
+  it('gives an existing contact with no brand the brand of the number it wrote to', async () => {
+    mockFindExistingContact.mockResolvedValue({
+      id: 'contact-1',
+      brand_config_id: null,
+      name: 'Ada',
+      phone: '15551230000',
+    })
+
+    await runWebhook()
+
+    expect(h.state.contactInserts).toHaveLength(0)
+    expect(h.state.contactUpdates).toEqual([{ brand_config_id: 'cfg-1' }])
+    expect(h.state.upsertCalls).toHaveLength(1)
+  })
+
+  it('never moves a contact that already belongs to another brand', async () => {
+    mockFindExistingContact.mockResolvedValue({
+      id: 'contact-1',
+      brand_config_id: 'cfg-other',
+      name: 'Ada',
+      phone: '15551230000',
+    })
+
+    await runWebhook()
+
+    expect(h.state.contactUpdates).toHaveLength(0)
+  })
+})
+
 describe('inbound webhook: contact name backfill (#519 regression guard)', () => {
   it('never overwrites an edited name with the phone number', async () => {
     // Meta sends no profile name. The display fallback would resolve to
@@ -923,6 +957,7 @@ describe('inbound webhook: contact name backfill (#519 regression guard)', () =>
     // agent typed on the contact — on every single inbound message.
     mockFindExistingContact.mockResolvedValue({
       id: 'contact-1',
+      brand_config_id: 'cfg-1', // already has a brand
       name: 'Ada (VIP, calls Mondays)',
       phone: '15551230000',
     })
@@ -935,6 +970,7 @@ describe('inbound webhook: contact name backfill (#519 regression guard)', () =>
   it('does adopt a username when that is all Meta gives us', async () => {
     mockFindExistingContact.mockResolvedValue({
       id: 'contact-1',
+      brand_config_id: 'cfg-1', // already has a brand
       name: '15551230000',
       phone: '15551230000',
     })
